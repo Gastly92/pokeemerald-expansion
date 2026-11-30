@@ -1,5 +1,6 @@
 #include "global.h"
 #include "battle.h"
+#include "battle_frontier.h"
 #include "battle_factory.h"
 #include "battle_factory_screen.h"
 #include "event_data.h"
@@ -7,14 +8,8 @@
 #include "overworld.h"
 #include "frontier_util.h"
 #include "battle_tower.h"
-#include "item.h"
 #include "random.h"
-#include "fork/frontier_extended_mons.h" // FORK: B_FRONTIER_EXTENDED_MONS roster draw
-#include "fork/species_tiers.h" // FORK: species tiers for the frontier draft
-#include "fork/frontier_draft.h" // FORK: shared competitive-draft rules
 #include "constants/battle_ai.h"
-#include "fork/frontier_ai.h" // FORK: boss/regular AI tier split for the facilities
-#include "constants/hold_effects.h"
 #include "constants/battle_factory.h"
 #include "constants/battle_frontier.h"
 #include "constants/battle_frontier_mons.h"
@@ -24,10 +19,17 @@
 #include "constants/trainers.h"
 #include "constants/moves.h"
 #include "constants/items.h"
+#include "fork/frontier_ai.h" // FORK: boss/regular AI tier split for the facilities
+#include "fork/frontier_draft.h" // FORK: ApplyRentalMonForkExtras
+#include "fork/frontier_extended_mons.h" // FORK: B_FRONTIER_EXTENDED_MONS roster
 
 static bool8 sPerformedRentalSwap;
 
 static void InitFactoryChallenge(void);
+#if B_FRONTIER_ENDLESS
+static void BackupFactoryRentalTeam(void);
+static void RestoreFactoryRentalTeam(void);
+#endif
 static void GetBattleFactoryData(void);
 static void SetBattleFactoryData(void);
 static void SaveFactoryChallenge(void);
@@ -40,17 +42,9 @@ static void SetRentalsToOpponentParty(void);
 static void SetPlayerAndOpponentParties(void);
 static void SetOpponentGfxVar(void);
 static void GenerateOpponentMons(void);
-static void GenerateInitialRentalMons(void);
 static void GetOpponentMostCommonMonType(void);
 static void GetOpponentBattleStyle(void);
 static void RestorePlayerPartyHeldItems(void);
-#if B_FRONTIER_ENDLESS
-static void BackupFactoryRentalTeam(void);
-static void RestoreFactoryRentalTeam(void);
-#endif
-#if !B_FRONTIER_EXTENDED_MONS // FORK: the competitive roster draws via GetRandomFrontierExtendedMonIdForSlot
-static u16 GetFactoryMonId(enum FrontierLevelMode lvlMode, u8 challengeNum, bool8 useBetterRange);
-#endif
 static enum FactoryStyle GetMoveBattleStyle(enum Move move);
 
 // Number of moves needed on the team to be considered using a certain battle style
@@ -79,7 +73,7 @@ static void (*const sBattleFactoryFunctions[])(void) =
     [BATTLE_FACTORY_FUNC_SET_PARTIES]            = SetPlayerAndOpponentParties,
     [BATTLE_FACTORY_FUNC_SET_OPPONENT_GFX]       = SetOpponentGfxVar,
     [BATTLE_FACTORY_FUNC_GENERATE_OPPONENT_MONS] = GenerateOpponentMons,
-    [BATTLE_FACTORY_FUNC_GENERATE_RENTAL_MONS]   = GenerateInitialRentalMons,
+    [BATTLE_FACTORY_FUNC_GENERATE_RENTAL_MONS]   = FactoryGenerateInitialRentalMons,
     [BATTLE_FACTORY_FUNC_GET_OPPONENT_MON_TYPE]  = GetOpponentMostCommonMonType,
     [BATTLE_FACTORY_FUNC_GET_OPPONENT_STYLE]     = GetOpponentBattleStyle,
     [BATTLE_FACTORY_FUNC_RESET_HELD_ITEMS]       = RestorePlayerPartyHeldItems,
@@ -110,30 +104,43 @@ static const u8 sFixedIVTable[][2] =
     {15, 18},
     {21, 31},
     {31, 31},
-    {31, 31},
 };
 
-static const u16 sInitialRentalMonRanges[][2] =
+struct FrontierMonPool
+{
+    u16 begin;
+    u16 end;
+};
+
+#define FRONTIER_MON_RANGE_POOL(a, b) {.begin = a, .end = b}
+
+static const struct FrontierMonPool sInitialRentalMonPools[][FRONTIER_STAGES_PER_CHALLENGE + 1] =
 {
     // Level 50
-    {FRONTIER_MON_GRIMER,     FRONTIER_MON_FURRET_1},   // 110 - 199
-    {FRONTIER_MON_DELCATTY_1, FRONTIER_MON_CLOYSTER_1}, // 162 - 266
-    {FRONTIER_MON_DELCATTY_2, FRONTIER_MON_CLOYSTER_2}, // 267 - 371
-    {FRONTIER_MON_DUGTRIO_1,  FRONTIER_MON_SLAKING_1},  // 372 - 467
-    {FRONTIER_MON_DUGTRIO_2,  FRONTIER_MON_SLAKING_2},  // 468 - 563
-    {FRONTIER_MON_DUGTRIO_3,  FRONTIER_MON_SLAKING_3},  // 564 - 659
-    {FRONTIER_MON_DUGTRIO_4,  FRONTIER_MON_SLAKING_4},  // 660 - 755
-    {FRONTIER_MON_DUGTRIO_1,  FRONTIER_MONS_HIGH_TIER}, // 372 - 849
+    [FRONTIER_LVL_50] =
+    {
+        FRONTIER_MON_RANGE_POOL(FRONTIER_MON_GRIMER,     FRONTIER_MON_FURRET_1),   // 110 - 199
+        FRONTIER_MON_RANGE_POOL(FRONTIER_MON_DELCATTY_1, FRONTIER_MON_CLOYSTER_1), // 162 - 266
+        FRONTIER_MON_RANGE_POOL(FRONTIER_MON_DELCATTY_2, FRONTIER_MON_CLOYSTER_2), // 267 - 371
+        FRONTIER_MON_RANGE_POOL(FRONTIER_MON_DUGTRIO_1,  FRONTIER_MON_SLAKING_1),  // 372 - 467
+        FRONTIER_MON_RANGE_POOL(FRONTIER_MON_DUGTRIO_2,  FRONTIER_MON_SLAKING_2),  // 468 - 563
+        FRONTIER_MON_RANGE_POOL(FRONTIER_MON_DUGTRIO_3,  FRONTIER_MON_SLAKING_3),  // 564 - 659
+        FRONTIER_MON_RANGE_POOL(FRONTIER_MON_DUGTRIO_4,  FRONTIER_MON_SLAKING_4),  // 660 - 755
+        FRONTIER_MON_RANGE_POOL(FRONTIER_MON_DUGTRIO_1,  FRONTIER_MON_LATIOS_8),   // 372 - 849
+    },
 
     // Open level
-    {FRONTIER_MON_DUGTRIO_1, FRONTIER_MON_SLAKING_1}, // 372 - 467
-    {FRONTIER_MON_DUGTRIO_2, FRONTIER_MON_SLAKING_2}, // 468 - 563
-    {FRONTIER_MON_DUGTRIO_3, FRONTIER_MON_SLAKING_3}, // 564 - 659
-    {FRONTIER_MON_DUGTRIO_4, FRONTIER_MON_SLAKING_4}, // 660 - 755
-    {FRONTIER_MON_DUGTRIO_1, NUM_FRONTIER_MONS - 1},  // 372 - 881
-    {FRONTIER_MON_DUGTRIO_1, NUM_FRONTIER_MONS - 1},  // 372 - 881
-    {FRONTIER_MON_DUGTRIO_1, NUM_FRONTIER_MONS - 1},  // 372 - 881
-    {FRONTIER_MON_DUGTRIO_1, NUM_FRONTIER_MONS - 1},  // 372 - 881
+    [FRONTIER_LVL_OPEN] =
+    {
+        FRONTIER_MON_RANGE_POOL(FRONTIER_MON_DUGTRIO_1, FRONTIER_MON_SLAKING_1), // 372 - 467
+        FRONTIER_MON_RANGE_POOL(FRONTIER_MON_DUGTRIO_2, FRONTIER_MON_SLAKING_2), // 468 - 563
+        FRONTIER_MON_RANGE_POOL(FRONTIER_MON_DUGTRIO_3, FRONTIER_MON_SLAKING_3), // 564 - 659
+        FRONTIER_MON_RANGE_POOL(FRONTIER_MON_DUGTRIO_4, FRONTIER_MON_SLAKING_4), // 660 - 755
+        FRONTIER_MON_RANGE_POOL(FRONTIER_MON_DUGTRIO_1, NUM_FRONTIER_MONS - 1),  // 372 - 881
+        FRONTIER_MON_RANGE_POOL(FRONTIER_MON_DUGTRIO_1, NUM_FRONTIER_MONS - 1),  // 372 - 881
+        FRONTIER_MON_RANGE_POOL(FRONTIER_MON_DUGTRIO_1, NUM_FRONTIER_MONS - 1),  // 372 - 881
+        FRONTIER_MON_RANGE_POOL(FRONTIER_MON_DUGTRIO_1, NUM_FRONTIER_MONS - 1),  // 372 - 881
+    },
 };
 
 // code
@@ -163,12 +170,6 @@ u16 GetFactoryMonsCount(void)
     return NUM_FRONTIER_MONS;
 #endif
 }
-
-#if B_FRONTIER_EXTENDED_MONS
-// FORK: the competitive-draft rules (TeamHasGimmickItemConflict /
-// TierRejectsCandidate / ReserveForcedTierSlot) used below live in the fork-owned
-// src/frontier_draft.c (shared with the Battle Tower); see frontier_draft.h.
-#endif
 
 static void InitFactoryChallenge(void)
 {
@@ -313,153 +314,35 @@ static void SetPerformedRentalSwap(void)
 
 static void GenerateOpponentMons(void)
 {
-    int i, j, k;
-    enum Species species[FRONTIER_PARTY_SIZE];
-    enum Item heldItems[FRONTIER_PARTY_SIZE];
-    int firstMonId = 0;
+    s32 i;
+    struct FacilityMonGenerator generator = GetFacilityMonGenerator(0xFFFF);
     u16 trainerId = 0;
-#if B_FRONTIER_EXTENDED_MONS
-    enum SpeciesTier slotTiers[FRONTIER_PARTY_SIZE] = {TIER_NORMAL}; // per-slot draft rule
-    u32 pseudoCount = 0;
-#endif
-    enum FrontierLevelMode lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
-    u32 battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
-    u32 winStreak = gSaveBlock2Ptr->frontier.factoryWinStreaks[battleMode][lvlMode];
-    u32 challengeNum = winStreak / FRONTIER_STAGES_PER_CHALLENGE;
+    u32 challengeNum = gSaveBlock2Ptr->frontier.factoryWinStreaks[generator.battleMode][generator.lvlMode] / FRONTIER_STAGES_PER_CHALLENGE;
 #if B_FRONTIER_ENDLESS
-    // FORK: endless Factory derives the battle-within-set position from the win
-    // streak instead of the separately-tracked curChallengeBattleNum, so the
-    // challenge can run indefinitely and survive rest/resume cleanly. We keep
-    // curChallengeBattleNum in sync for any incidental readers.
-    u32 battleNum = winStreak % FRONTIER_STAGES_PER_CHALLENGE;
-    gSaveBlock2Ptr->frontier.curChallengeBattleNum = battleNum;
-#else
-    u32 battleNum = gSaveBlock2Ptr->frontier.curChallengeBattleNum;
+    // FORK: endless Factory derives the battle-within-set position from the win streak
+    // instead of the separately-tracked curChallengeBattleNum, so the challenge can run
+    // indefinitely and survive rest/resume cleanly. Synced here, before the trainer pick
+    // and the fork's draft (TryForkPickFacilityMons) read it.
+    gSaveBlock2Ptr->frontier.curChallengeBattleNum = gSaveBlock2Ptr->frontier.factoryWinStreaks[generator.battleMode][generator.lvlMode] % FRONTIER_STAGES_PER_CHALLENGE;
 #endif
-    gFacilityTrainers = gBattleFrontierTrainers;
-    // FORK: pin the roster used for the species/item dedup below (and that the
-    // stored monIds index into). Vanilla left gFacilityTrainerMons at whatever a
-    // prior call set; under B_FRONTIER_EXTENDED_MONS it must be the competitive
-    // list so the dedup compares the right species. Tent keeps its own roster.
-    if (lvlMode != FRONTIER_LVL_TENT)
-        gFacilityTrainerMons = GetFactoryMonsTable();
-    else
-        gFacilityTrainerMons = gSlateportBattleTentMons;
 
     do
     {
         // Choose a random trainer, ensuring no repeats in this challenge
-        trainerId = GetRandomScaledFrontierTrainerId(challengeNum, battleNum);
-        for (i = 0; i < battleNum; i++)
+        trainerId = GetRandomScaledFrontierTrainerId(challengeNum, gSaveBlock2Ptr->frontier.curChallengeBattleNum);
+        for (i = 0; i < gSaveBlock2Ptr->frontier.curChallengeBattleNum; i++)
         {
             if (gSaveBlock2Ptr->frontier.trainerIds[i] == trainerId)
                 break;
         }
-    } while (i != battleNum);
+    } while (i != gSaveBlock2Ptr->frontier.curChallengeBattleNum);
 
     TRAINER_BATTLE_PARAM.opponentA = trainerId;
-    if (battleNum < FRONTIER_STAGES_PER_CHALLENGE - 1)
-        gSaveBlock2Ptr->frontier.trainerIds[battleNum] = trainerId;
+    if (gSaveBlock2Ptr->frontier.curChallengeBattleNum < FRONTIER_STAGES_PER_CHALLENGE - 1)
+        gSaveBlock2Ptr->frontier.trainerIds[gSaveBlock2Ptr->frontier.curChallengeBattleNum] = trainerId;
 
-#if B_FRONTIER_EXTENDED_MONS
-    // FORK: every FRONTIER_STAGES_PER_CHALLENGE-th battle (the last of each set)
-    // the opponent is seeded with one guaranteed legendary at a random slot; the
-    // other slots draft under the normal no-legendary/no-mythical/<=1-pseudo rule.
-    // (On a Frontier Brain battle the Brain builds its own party in
-    // FillFactoryBrainParty, so this seeded team is discarded there.)
-    if (battleNum == FRONTIER_STAGES_PER_CHALLENGE - 1)
-        ReserveForcedTierSlot(slotTiers, TIER_LEGENDARY);
-    // FORK: no pseudo on an opponent until after the first boss battle; the rule is
-    // GetFactoryOpponentStartingPseudoCount (src/fork/frontier_draft.c). It needs
-    // winStreak and must run before the draft loop below; on conflict keep it here.
-    // Test: "Frontier draft: Factory rentals hold exactly one pseudo, early opponents none".
-    pseudoCount = GetFactoryOpponentStartingPseudoCount(winStreak);
-#endif
-
-    i = 0;
-    while (i != FRONTIER_PARTY_SIZE)
-    {
-    #if B_FRONTIER_EXTENDED_MONS
-        // FORK: draw only among sets this slot's tier quota accepts, uniform per dex number
-        // among them. Rejection-filtering a whole-roster draw weighs a dex number by all its
-        // sets, so formes the slot can't take (base Kyurem in a mythical slot) diluted it.
-        // Test: "Frontier draft: each slot weighs every dex number it accepts equally".
-        u16 monId = GetRandomFrontierExtendedMonIdForSlot(slotTiers[i], pseudoCount);
-    #else
-        u16 monId = GetFactoryMonId(lvlMode, challengeNum, FALSE);
-    #endif
-
-        // Unown (FRONTIER_MON_UNOWN) is forbidden on opponent Factory teams.
-        if (gFacilityTrainerMons[monId].species == SPECIES_UNOWN)
-            continue;
-
-        // Ensure none of the opponent's Pokémon are the same as the potential rental Pokémon for the player
-        for (j = 0; j < (int)ARRAY_COUNT(gSaveBlock2Ptr->frontier.rentalMons); j++)
-        {
-            if (gFacilityTrainerMons[monId].species == gFacilityTrainerMons[gSaveBlock2Ptr->frontier.rentalMons[j].monId].species)
-                break;
-        }
-        if (j != (int)ARRAY_COUNT(gSaveBlock2Ptr->frontier.rentalMons))
-            continue;
-
-        // "High tier" Pokémon are only allowed on open level mode.
-        // FORK: the competitive roster has no weak->strong tier ordering, so a high
-        // array index doesn't mean "stronger" — this gate (and its 849-entry ceiling)
-        // doesn't apply. Skipped under B_FRONTIER_EXTENDED_MONS.
-    #if !B_FRONTIER_EXTENDED_MONS
-        if (lvlMode == FRONTIER_LVL_50 && monId > FRONTIER_MONS_HIGH_TIER)
-            continue;
-    #endif
-
-        // Ensure this species hasn't already been chosen for the opponent
-        for (k = firstMonId; k < firstMonId + i; k++)
-        {
-            if (species[k] == gFacilityTrainerMons[monId].species)
-                break;
-        }
-        if (k != firstMonId + i)
-            continue;
-
-        // Ensure held items don't repeat on the opponent's team
-        for (k = firstMonId; k < firstMonId + i; k++)
-        {
-            if (heldItems[k] != ITEM_NONE && heldItems[k] == gFacilityTrainerMons[monId].heldItem)
-                break;
-        }
-        if (k != firstMonId + i)
-            continue;
-
-    #if B_FRONTIER_EXTENDED_MONS
-        // FORK: Species Clause by dex number: no forme of a Pokémon the player is renting,
-        // and no second forme of one already on this team (see helper).
-        if (FactoryRentalsHaveDexNum(gFacilityTrainerMons[monId].species)
-         || SpeciesListHasDexNum(&species[firstMonId], i, gFacilityTrainerMons[monId].species))
-            continue;
-
-        // At most one Mega Stone and one Z-Crystal per team (see helper).
-        if (TeamHasGimmickItemConflict(&heldItems[firstMonId], i, gFacilityTrainerMons[monId].heldItem))
-            continue;
-
-        // Tier quota: normal slots ban legendaries/mythicals and cap pseudos at
-        // one; a slot reserved above must be filled by its forced tier.
-        if (TierRejectsCandidate(slotTiers[i], GetSpeciesTier(gFacilityTrainerMons[monId].species), pseudoCount))
-            continue;
-
-        // Keep Illusion mons out of the last slot, where the disguise can't form.
-        if (IllusionMonRejectsSlot(i, FRONTIER_PARTY_SIZE, &gFacilityTrainerMons[monId]))
-            continue;
-    #endif
-
-        // Successful selection
-        species[i] = gFacilityTrainerMons[monId].species;
-        heldItems[i] = gFacilityTrainerMons[monId].heldItem;
-        gFrontierTempParty[i] = monId;
-    #if B_FRONTIER_EXTENDED_MONS
-        if (GetSpeciesTier(gFacilityTrainerMons[monId].species) == TIER_PSEUDO)
-            pseudoCount++;
-    #endif
-        i++;
-    }
+    generator.partySize = FRONTIER_PARTY_SIZE;
+    PickRandomFacilityMons(&generator, trainerId, gFrontierTempParty);
 }
 
 static void SetOpponentGfxVar(void)
@@ -472,7 +355,7 @@ static void SetRentalsToOpponentParty(void)
     u8 i;
 
     if (gSaveBlock2Ptr->frontier.lvlMode != FRONTIER_LVL_TENT)
-        gFacilityTrainerMons = GetFactoryMonsTable();
+        gFacilityTrainerMons = GetFactoryMonsTable(); // FORK: B_FRONTIER_EXTENDED_MONS roster
     else
         gFacilityTrainerMons = gSlateportBattleTentMons;
 
@@ -562,7 +445,7 @@ static void SetPlayerAndOpponentParties(void)
     }
     else
     {
-        gFacilityTrainerMons = GetFactoryMonsTable();
+        gFacilityTrainerMons = GetFactoryMonsTable(); // FORK: B_FRONTIER_EXTENDED_MONS roster
         if (gSaveBlock2Ptr->frontier.lvlMode != FRONTIER_LVL_50)
             monLevel = FRONTIER_MAX_LEVEL_OPEN;
         else
@@ -582,153 +465,18 @@ static void SetPlayerAndOpponentParties(void)
     }
 }
 
-static void GenerateInitialRentalMons(void)
+void FactoryGenerateInitialRentalMons(void)
 {
-    int i, j;
-    u8 firstMonId;
-    u8 battleMode;
-    enum FrontierLevelMode lvlMode;
-    u8 challengeNum;
-    enum FrontierLevelMode factoryLvlMode;
-    u8 factoryBattleMode;
-    u8 rentalRank;
-    u16 monId;
-    enum Species currSpecies;
-    enum Species species[PARTY_SIZE];
-    u16 monIds[PARTY_SIZE];
-    enum Item heldItems[PARTY_SIZE];
-#if B_FRONTIER_EXTENDED_MONS
-    u32 pseudoCount = 0; // FORK: tier quota; set by ReserveFactoryRentalPseudoSlot below
-    enum SpeciesTier slotTiers[PARTY_SIZE] = {TIER_NORMAL}; // per-slot draft rule
-#endif
-
-    gFacilityTrainers = gBattleFrontierTrainers;
-    for (i = 0; i < PARTY_SIZE; i++)
+    u16 tmp[2 * FRONTIER_PARTY_SIZE];
+    struct FacilityMonGenerator generator = GetFacilityMonGenerator(0xFFFF);
+    // FORK: B_FRONTIER_PARTY_SIZE_6V6 -- 2 * FRONTIER_PARTY_SIZE is 12 there, past the 3-bit
+    // partySize, and the six rentals are the whole party; the rest stay empty. Identical to
+    // upstream in 3v3, where 2 * FRONTIER_PARTY_SIZE == PARTY_SIZE.
+    generator.partySize = min(2 * FRONTIER_PARTY_SIZE, PARTY_SIZE);
+    PickRandomFacilityMons(&generator, 0xFFFF, tmp);
+    for (u32 i = 0; i < 2 * FRONTIER_PARTY_SIZE; i++)
     {
-        species[i] = SPECIES_NONE;
-        monIds[i] = 0;
-        heldItems[i] = ITEM_NONE;
-    }
-    lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
-    battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
-    challengeNum = gSaveBlock2Ptr->frontier.factoryWinStreaks[battleMode][lvlMode] / FRONTIER_STAGES_PER_CHALLENGE;
-    if (VarGet(VAR_FRONTIER_BATTLE_MODE) == FRONTIER_MODE_DOUBLES)
-        factoryBattleMode = FRONTIER_MODE_DOUBLES;
-    else
-        factoryBattleMode = FRONTIER_MODE_SINGLES;
-
-    gFacilityTrainerMons = GetFactoryMonsTable();
-    if (gSaveBlock2Ptr->frontier.lvlMode != FRONTIER_LVL_50)
-    {
-        factoryLvlMode = FRONTIER_LVL_OPEN;
-        firstMonId = 0;
-    }
-    else
-    {
-        factoryLvlMode = FRONTIER_LVL_50;
-        firstMonId = 0;
-    }
-    rentalRank = GetNumPastRentalsRank(factoryBattleMode, factoryLvlMode);
-
-#if B_FRONTIER_EXTENDED_MONS
-    // FORK: the player's initial rentals hold exactly one pseudo, at a random slot
-    // (ReserveFactoryRentalPseudoSlot, src/fork/frontier_draft.c). Must run before the
-    // draft loop, which reads slotTiers[i]; on conflict keep it here.
-    // Test: "Frontier draft: Factory rentals hold exactly one pseudo, early opponents none".
-    pseudoCount = ReserveFactoryRentalPseudoSlot(slotTiers);
-#endif
-    currSpecies = SPECIES_NONE;
-    i = 0;
-    while (i != PARTY_SIZE)
-    {
-    #if B_FRONTIER_EXTENDED_MONS
-        // FORK: draw only among sets the tier quota accepts; see GenerateOpponentMons.
-        // The rentalRank "better range" only meant something on the vanilla tiered list.
-        (void)rentalRank, (void)challengeNum;
-        monId = GetRandomFrontierExtendedMonIdForSlot(slotTiers[i], pseudoCount);
-    #else
-        if (i < rentalRank) // The more times the player has rented, the more initial rentals are generated from a better set of Pokémon
-            monId = GetFactoryMonId(factoryLvlMode, challengeNum, TRUE);
-        else
-            monId = GetFactoryMonId(factoryLvlMode, challengeNum, FALSE);
-    #endif
-
-        if (gFacilityTrainerMons[monId].species == SPECIES_UNOWN)
-            continue;
-
-        // Cannot have two Pokémon of the same species.
-        for (j = firstMonId; j < firstMonId + i; j++)
-        {
-            u16 existingMonId = monIds[j];
-            if (existingMonId == monId)
-                break;
-            if (species[j] == gFacilityTrainerMons[monId].species)
-            {
-                if (currSpecies == SPECIES_NONE)
-                    currSpecies = gFacilityTrainerMons[monId].species;
-                else
-                    break;
-            }
-        }
-        if (j != firstMonId + i)
-            continue;
-
-    #if B_FRONTIER_EXTENDED_MONS
-        // The vanilla currSpecies logic above intentionally lets ONE same-species
-        // pair through; with several builds per species in the competitive roster
-        // that would hand the player two copies of the same mon, so forbid any
-        // duplicate species outright (matching the opponent/Brain dedup).
-        // FORK: compared by dex number, so two formes (Silvally-Fire /
-        // Silvally-Water) count too.
-        if (SpeciesListHasDexNum(&species[firstMonId], i, gFacilityTrainerMons[monId].species))
-            continue;
-    #endif
-
-        // Cannot have two same held items.
-        for (j = firstMonId; j < firstMonId + i; j++)
-        {
-            if (heldItems[j] != ITEM_NONE && heldItems[j] == gFacilityTrainerMons[monId].heldItem)
-            {
-                if (gFacilityTrainerMons[monId].species == currSpecies)
-                    currSpecies = SPECIES_NONE;
-                break;
-            }
-        }
-        if (j != firstMonId + i)
-            continue;
-
-    #if B_FRONTIER_EXTENDED_MONS
-        // At most one Mega Stone and one Z-Crystal per rented team (see helper).
-        if (TeamHasGimmickItemConflict(&heldItems[firstMonId], i, gFacilityTrainerMons[monId].heldItem))
-            continue;
-
-        // Tier quota: the player's initial team carries no legendaries or
-        // mythicals and exactly one pseudo, in the slot reserved above.
-        if (TierRejectsCandidate(slotTiers[i], GetSpeciesTier(gFacilityTrainerMons[monId].species), pseudoCount))
-            continue;
-
-        // Keep Illusion mons out of the last slot, where the disguise can't form
-        // (same rule the opponent and Brain draft loops apply). In the 6v6 sandbox
-        // these PARTY_SIZE rentals ARE the player's party, in generated order:
-        // AutoRentFullParty rents all of them and SetPlayerAndOpponentParties
-        // rebuilds the party from that same order before every battle, so
-        // PARTY_SIZE - 1 is a genuine last party slot. With the 3v3 select screen
-        // they are only six *candidates* and the party order is the player's pick
-        // order, so there is no last slot to guard here and the rule is skipped.
-        if (B_FRONTIER_PARTY_SIZE_6V6
-         && IllusionMonRejectsSlot(i, PARTY_SIZE, &gFacilityTrainerMons[monId]))
-            continue;
-    #endif
-
-        gSaveBlock2Ptr->frontier.rentalMons[i].monId = monId;
-        species[i] = gFacilityTrainerMons[monId].species;
-        heldItems[i] = gFacilityTrainerMons[monId].heldItem;
-        monIds[i] = monId;
-    #if B_FRONTIER_EXTENDED_MONS
-        if (GetSpeciesTier(gFacilityTrainerMons[monId].species) == TIER_PSEUDO)
-            pseudoCount++;
-    #endif
-        i++;
+        gSaveBlock2Ptr->frontier.rentalMons[i].monId = (i < generator.partySize) ? tmp[i] : 0xFFFF;
     }
 }
 
@@ -742,7 +490,7 @@ static void GetOpponentMostCommonMonType(void)
     u8 typeCounts[NUMBER_OF_MON_TYPES];
     u8 mostCommonTypes[2];
 
-    gFacilityTrainerMons = GetFactoryMonsTable();
+    gFacilityTrainerMons = GetFactoryMonsTable(); // FORK: B_FRONTIER_EXTENDED_MONS roster
 
     // Count the number of times each type occurs in the opponent's party.
     for (i = TYPE_NORMAL; i < NUMBER_OF_MON_TYPES; i++)
@@ -792,7 +540,7 @@ static void GetOpponentBattleStyle(void)
     u8 stylePoints[FACTORY_NUM_STYLES];
 
     count = 0;
-    gFacilityTrainerMons = GetFactoryMonsTable();
+    gFacilityTrainerMons = GetFactoryMonsTable(); // FORK: B_FRONTIER_EXTENDED_MONS roster
     for (i = 0; i < FACTORY_NUM_STYLES; i++)
         stylePoints[i] = 0;
 
@@ -870,7 +618,7 @@ static void RestorePlayerPartyHeldItems(void)
     u8 i;
 
     if (gSaveBlock2Ptr->frontier.lvlMode != FRONTIER_LVL_TENT)
-        gFacilityTrainerMons = GetFactoryMonsTable();
+        gFacilityTrainerMons = GetFactoryMonsTable(); // FORK: B_FRONTIER_EXTENDED_MONS roster
     else
         gFacilityTrainerMons = gSlateportBattleTentMons;
 
@@ -882,203 +630,47 @@ static void RestorePlayerPartyHeldItems(void)
     }
 }
 
-// Get the IV to use for the opponent's pokémon.
-// The IVs get higher for each subsequent challenge and for
-// the last trainer in each challenge. Noland is an exception
-// to this, as he uses the IVs that would be used by the regular
-// trainers 2 challenges ahead of the current one.
-// Due to a mistake in FillFactoryFrontierTrainerParty, the
-// challenge number used to determine the IVs for regular trainers
-// is Battle Tower's instead of Battle Factory's.
-u8 GetFactoryMonFixedIV(u8 challengeNum, bool8 isLastBattle)
+u8 GetFactoryMonFixedIV(struct FacilityMonGenerator *generator, u32 trainerId)
 {
 #if B_FRONTIER_MAX_IVS
     // FORK: every Factory mon rolls max IVs regardless of challenge number. This
     // is the single Battle-Factory IV source, so it covers the player's rentals,
     // the opposing trainers, and the Frontier Brain (see B_FRONTIER_MAX_IVS). The
     // vanilla per-challenge ramp is preserved in the #else for clean syncs.
+    (void)generator, (void)trainerId;
     return MAX_PER_STAT_IVS;
 #else
-    u8 ivSet;
-    bool8 useHigherIV = isLastBattle ? TRUE : FALSE;
+    bool32 useHigherIV = FALSE;
+    u32 challengeNum = gSaveBlock2Ptr->frontier.factoryWinStreaks[generator->battleMode][generator->lvlMode] / FRONTIER_STAGES_PER_CHALLENGE;
+    if (trainerId == TRAINER_FRONTIER_BRAIN)
+    {
+        challengeNum += 2;
+    }
+    else if (gSaveBlock2Ptr->frontier.curChallengeBattleNum == FRONTIER_STAGES_PER_CHALLENGE - 1)
+    {
+        useHigherIV = TRUE;
+    }
 
-// The Factory has an out-of-bounds access when generating the rental draft for round 9 (challengeNum==8),
-// or the "elevated" rentals from round 8 (challengeNum+1==8)
-// This happens to land on a number higher than 31, which is interpreted as "random IVs"
-#ifdef BUGFIX
     if (challengeNum >= ARRAY_COUNT(sFixedIVTable))
-#else
-    if (challengeNum > ARRAY_COUNT(sFixedIVTable))
-#endif
-        ivSet = ARRAY_COUNT(sFixedIVTable) - 1;
-    else
-        ivSet = challengeNum;
+        challengeNum = ARRAY_COUNT(sFixedIVTable) - 1;
 
-    return sFixedIVTable[ivSet][useHigherIV];
+    return sFixedIVTable[challengeNum][useHigherIV];
 #endif // B_FRONTIER_MAX_IVS
 }
 
-void FillFactoryBrainParty(void)
+u16 GetFactoryMonId(struct FacilityMonGenerator *generator, u32 rentalIndex)
 {
-    int i, j, k;
-    enum Species species[FRONTIER_PARTY_SIZE];
-    u16 heldItems[FRONTIER_PARTY_SIZE]; // u16 (not enum Item) to share the competitive draft helpers
-    int monLevel;
-    u8 fixedIV;
-    u32 otId;
-#if B_FRONTIER_EXTENDED_MONS
-    enum SpeciesTier slotTiers[FRONTIER_PARTY_SIZE] = {TIER_NORMAL}; // per-slot draft rule
-    u32 pseudoCount = 0;
-#endif
-
-    enum FrontierLevelMode lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
-    u8 battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
-    u8 challengeNum = gSaveBlock2Ptr->frontier.factoryWinStreaks[battleMode][lvlMode] / FRONTIER_STAGES_PER_CHALLENGE;
-    fixedIV = GetFactoryMonFixedIV(challengeNum + 2, FALSE);
-    monLevel = SetFacilityPtrsGetLevel();
-    // FORK: SetFacilityPtrsGetLevel resets gFacilityTrainerMons to the vanilla
-    // gBattleFrontierMons (it's shared by every facility); re-point it at the
-    // competitive roster so the Brain's competitive monIds resolve correctly.
-    gFacilityTrainerMons = GetFactoryMonsTable();
-#if B_FRONTIER_EXTENDED_MONS
-    // FORK: the Frontier Brain fields one guaranteed mythical and one guaranteed
-    // legendary at two random slots; the remaining slots draft under the normal
-    // no-legendary/no-mythical/<=1-pseudo rule.
-    ReserveForcedTierSlot(slotTiers, TIER_MYTHICAL);
-    ReserveForcedTierSlot(slotTiers, TIER_LEGENDARY);
-#endif
-    i = 0;
-    otId = READ_OTID_FROM_SAVE;
-
-    while (i != FRONTIER_PARTY_SIZE)
+    u32 challengeNum = gSaveBlock2Ptr->frontier.factoryWinStreaks[generator->battleMode][generator->lvlMode] / FRONTIER_STAGES_PER_CHALLENGE;
+    if (gSaveBlock2Ptr->frontier.curChallengeBattleNum == 0 && rentalIndex < GetNumPastRentalsRank(generator->battleMode, generator->lvlMode))
     {
-    #if B_FRONTIER_EXTENDED_MONS
-        // FORK: draw only among sets this slot's tier quota accepts, uniform per dex number
-        // among them. Rejection-filtering a whole-roster draw weighs a dex number by all its
-        // sets, so formes the slot can't take (base Kyurem in a mythical slot) diluted it.
-        // Test: "Frontier draft: each slot weighs every dex number it accepts equally".
-        u16 monId = GetRandomFrontierExtendedMonIdForSlot(slotTiers[i], pseudoCount);
-    #else
-        u16 monId = GetFactoryMonId(lvlMode, challengeNum, FALSE);
-    #endif
-
-        if (gFacilityTrainerMons[monId].species == SPECIES_UNOWN)
-            continue;
-    #if !B_FRONTIER_EXTENDED_MONS
-        // FORK: see GenerateOpponentMons — the competitive roster has no tier ramp,
-        // so the high-tier gate (and its 849-entry ceiling) is skipped under the flag.
-        if (monLevel == FRONTIER_MAX_LEVEL_50 && monId > FRONTIER_MONS_HIGH_TIER)
-            continue;
-    #endif
-
-        for (j = 0; j < (int)ARRAY_COUNT(gSaveBlock2Ptr->frontier.rentalMons); j++)
-        {
-            if (monId == gSaveBlock2Ptr->frontier.rentalMons[j].monId)
-                break;
-        }
-        if (j != (int)ARRAY_COUNT(gSaveBlock2Ptr->frontier.rentalMons))
-            continue;
-
-        for (k = 0; k < i; k++)
-        {
-            if (species[k] == gFacilityTrainerMons[monId].species)
-                break;
-        }
-        if (k != i)
-            continue;
-
-        for (k = 0; k < i; k++)
-        {
-            if (heldItems[k] != ITEM_NONE && heldItems[k] == gFacilityTrainerMons[monId].heldItem)
-                break;
-        }
-        if (k != i)
-            continue;
-
-    #if B_FRONTIER_EXTENDED_MONS
-        // FORK: Species Clause by dex number. Upstream's check above only skips the exact
-        // sets the player rented, so the Brain could field another set (or forme) of
-        // a rented Pokémon; with several sets per species that's a mirror match.
-        if (FactoryRentalsHaveDexNum(gFacilityTrainerMons[monId].species)
-         || SpeciesListHasDexNum(species, i, gFacilityTrainerMons[monId].species))
-            continue;
-
-        // At most one Mega Stone and one Z-Crystal on the Brain's team (see helper).
-        if (TeamHasGimmickItemConflict(heldItems, i, gFacilityTrainerMons[monId].heldItem))
-            continue;
-
-        // Tier quota: the two reserved slots demand a mythical / legendary; the
-        // rest ban legendaries/mythicals and cap pseudos at one.
-        if (TierRejectsCandidate(slotTiers[i], GetSpeciesTier(gFacilityTrainerMons[monId].species), pseudoCount))
-            continue;
-
-        // Keep Illusion mons out of the last slot, where the disguise can't form.
-        if (IllusionMonRejectsSlot(i, FRONTIER_PARTY_SIZE, &gFacilityTrainerMons[monId]))
-            continue;
-    #endif
-
-        species[i] = gFacilityTrainerMons[monId].species;
-        heldItems[i] = gFacilityTrainerMons[monId].heldItem;
-        // FORK: record the Brain's real team in gFrontierTempParty, which still holds the
-        // regular team GenerateOpponentMons drafted for this slot. factory_setopponentmons
-        // copies it into the swap pool after the battle, so without this the endless
-        // Factory offered the discarded team instead of the Brain's (and its legendary).
-        // Test: "Factory: the swap after the Frontier Brain offers the Brain's team".
-        gFrontierTempParty[i] = monId;
-    #if B_FRONTIER_EXTENDED_MONS
-        if (GetSpeciesTier(gFacilityTrainerMons[monId].species) == TIER_PSEUDO)
-            pseudoCount++;
-    #endif
-        CreateFacilityMon(&gFacilityTrainerMons[monId],
-                monLevel, fixedIV, otId, FLAG_FRONTIER_MON_FACTORY,
-                &gParties[B_TRAINER_OPPONENT_A][i]);
-        i++;
+        challengeNum += 1;
     }
+    if (challengeNum > 7)
+        challengeNum = 7;
+
+    const struct FrontierMonPool rentalPool = sInitialRentalMonPools[generator->lvlMode][challengeNum];
+    return RandomUniform(RNG_NONE, rentalPool.begin, rentalPool.end);
 }
-
-// FORK: unused under B_FRONTIER_EXTENDED_MONS. The competitive roster has no weak->strong
-// tier ordering, so its draft call sites bypass this per-challenge range ramp for
-// GetRandomFrontierExtendedMonIdForSlot (format- and tier-aware, uniform per dex number).
-#if !B_FRONTIER_EXTENDED_MONS
-static u16 GetFactoryMonId(enum FrontierLevelMode lvlMode, u8 challengeNum, bool8 useBetterRange)
-{
-    u16 numMons, monId;
-    u16 adder; // Used to skip past early mons for open level
-
-    if (lvlMode == FRONTIER_LVL_50)
-        adder = 0;
-    else
-        adder = 8;
-
-    if (challengeNum < 7)
-    {
-        if (useBetterRange)
-        {
-            numMons = (sInitialRentalMonRanges[adder + challengeNum + 1][1] - sInitialRentalMonRanges[adder + challengeNum + 1][0]) + 1;
-            monId = Random() % numMons;
-            monId += sInitialRentalMonRanges[adder + challengeNum + 1][0];
-        }
-        else
-        {
-            numMons = (sInitialRentalMonRanges[adder + challengeNum][1] - sInitialRentalMonRanges[adder + challengeNum][0]) + 1;
-            monId = Random() % numMons;
-            monId += sInitialRentalMonRanges[adder + challengeNum][0];
-        }
-    }
-    else
-    {
-        u16 challenge = challengeNum;
-        if (challenge != 7)
-            challenge = 7; // why bother assigning it above at all
-
-        numMons = (sInitialRentalMonRanges[adder + challenge][1] - sInitialRentalMonRanges[adder + challenge][0]) + 1;
-        monId = Random() % numMons;
-        monId += sInitialRentalMonRanges[adder + challenge][0];
-    }
-
-    return monId;
-}
-#endif // !B_FRONTIER_EXTENDED_MONS
 
 u8 GetNumPastRentalsRank(u8 battleMode, enum FrontierLevelMode lvlMode)
 {
@@ -1133,86 +725,4 @@ u64 GetAiScriptsInBattleFactory(void)
             return AI_FLAG_CHECK_BAD_MOVE | AI_FLAG_TRY_TO_FAINT | AI_FLAG_CHECK_VIABILITY;
 #endif // B_FRONTIER_HARD_AI
     }
-}
-
-static void FillFactoryFrontierTrainerParty(u16 trainerId, u8 firstMonId)
-{
-    u8 i;
-    u8 level;
-    u8 fixedIV;
-    u32 otID;
-
-    if (trainerId < FRONTIER_TRAINERS_COUNT)
-    {
-    // By mistake Battle Tower's Level 50 challenge number is used to determine the IVs for Battle Factory.
-    #ifdef BUGFIX
-        enum FrontierLevelMode lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
-        u8 battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
-        u8 challengeNum = gSaveBlock2Ptr->frontier.factoryWinStreaks[battleMode][lvlMode] / FRONTIER_STAGES_PER_CHALLENGE;
-    #else
-        u8 battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
-        u8 challengeNum = gSaveBlock2Ptr->frontier.towerWinStreaks[battleMode][FRONTIER_LVL_50] / FRONTIER_STAGES_PER_CHALLENGE;
-    #endif
-        if (gSaveBlock2Ptr->frontier.curChallengeBattleNum < FRONTIER_STAGES_PER_CHALLENGE - 1)
-            fixedIV = GetFactoryMonFixedIV(challengeNum, FALSE);
-        else
-            fixedIV = GetFactoryMonFixedIV(challengeNum, TRUE); // Last trainer in challenge uses higher IVs
-    }
-    else if (trainerId == TRAINER_EREADER)
-    {
-    #if FREE_BATTLE_TOWER_E_READER == FALSE
-        for (i = firstMonId; i < firstMonId + FRONTIER_PARTY_SIZE; i++)
-            CreateBattleTowerMon(&gParties[B_TRAINER_OPPONENT_A][i], &gSaveBlock2Ptr->frontier.ereaderTrainer.party[i - firstMonId]);
-    #endif //FREE_BATTLE_TOWER_E_READER
-        return;
-    }
-    else if (trainerId == TRAINER_FRONTIER_BRAIN)
-    {
-        FillFactoryBrainParty();
-        return;
-    }
-    else
-    {
-        fixedIV = MAX_PER_STAT_IVS;
-    }
-
-    level = SetFacilityPtrsGetLevel();
-    // FORK: SetFacilityPtrsGetLevel resets gFacilityTrainerMons to the vanilla
-    // gBattleFrontierMons (it's shared by every facility); re-point it at the
-    // competitive roster so the opponent's competitive monIds resolve correctly
-    // (this is the non-tent path — FillFactoryTentTrainerParty handles the tent).
-    gFacilityTrainerMons = GetFactoryMonsTable();
-    otID = READ_OTID_FROM_SAVE;
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
-    {
-        u16 monId = gFrontierTempParty[i];
-        CreateFacilityMon(&gFacilityTrainerMons[monId],
-                level, fixedIV, otID, FLAG_FRONTIER_MON_FACTORY,
-                &gParties[B_TRAINER_OPPONENT_A][firstMonId + i]);
-    }
-}
-
-static void FillFactoryTentTrainerParty(u16 trainerId, u8 firstMonId)
-{
-    u8 i;
-    u8 level = TENT_MIN_LEVEL;
-    u8 fixedIV = 0;
-    u32 otID = READ_OTID_FROM_SAVE;
-
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
-    {
-        u16 monId = gFrontierTempParty[i];
-        CreateFacilityMon(&gFacilityTrainerMons[monId],
-                level, fixedIV, otID, 0,
-                &gParties[B_TRAINER_OPPONENT_A][firstMonId + i]);
-    }
-}
-
-void FillFactoryTrainerParty(void)
-{
-    ZeroEnemyPartyMons();
-    if (gSaveBlock2Ptr->frontier.lvlMode != FRONTIER_LVL_TENT)
-        FillFactoryFrontierTrainerParty(TRAINER_BATTLE_PARAM.opponentA, 0);
-    else
-        FillFactoryTentTrainerParty(TRAINER_BATTLE_PARAM.opponentA, 0);
 }

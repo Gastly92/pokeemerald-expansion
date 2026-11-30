@@ -1,5 +1,6 @@
 #include "global.h"
 #include "fork/battle_tower_trainers.h"
+#include "fork/frontier_facility_draft.h"
 #include "battle.h"
 #include "battle_frontier.h"
 #include "frontier_util.h"
@@ -119,7 +120,7 @@ void FillTowerBrainParty(u32 symbol)
         symbol = 1;
     ZeroEnemyPartyMons();
     for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
-        CreateFacilityMon(&sTowerBrainTeam[symbol][i], level, MAX_PER_STAT_IVS, otId, 0,
+        CreateFacilityMonFromSet(&sTowerBrainTeam[symbol][i], level, MAX_PER_STAT_IVS, otId, 0,
                           &gParties[B_TRAINER_OPPONENT_A][i]);
 }
 
@@ -502,5 +503,5 @@ void FillTowerBossParty(u16 trainerId, u8 monCount)
 
     ZeroEnemyPartyMons();
     for (i = 0; i < monCount && i < FRONTIER_PARTY_SIZE; i++)
-        CreateFacilityMon(&party[i], level, MAX_PER_STAT_IVS, otId, 0, &gParties[B_TRAINER_OPPONENT_A][i]);
+        CreateFacilityMonFromSet(&party[i], level, MAX_PER_STAT_IVS, otId, 0, &gParties[B_TRAINER_OPPONENT_A][i]);
 }

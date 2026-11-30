@@ -20,6 +20,7 @@
 
 bool32 IsOnSwitchInActivation(enum HoldEffect holdEffect)          { return gHoldEffectsInfo[holdEffect].onSwitchIn; }
 bool32 IsMirrorHerbActivation(enum HoldEffect holdEffect)          { return gHoldEffectsInfo[holdEffect].mirrorHerb; }
+bool32 IsMentalHerbActivation(enum HoldEffect holdEffect)          { return gHoldEffectsInfo[holdEffect].mentalHerb; }
 bool32 IsWhiteHerbActivation(enum HoldEffect holdEffect)           { return gHoldEffectsInfo[holdEffect].whiteHerb; }
 bool32 IsOnStatusChangeActivation(enum HoldEffect holdEffect)      { return gHoldEffectsInfo[holdEffect].onStatusChange; }
 bool32 IsOnHpThresholdActivation(enum HoldEffect holdEffect)       { return gHoldEffectsInfo[holdEffect].onHpThreshold; }
@@ -35,6 +36,7 @@ bool32 IsOnBerryActivation(enum HoldEffect holdEffect)             { return GetI
 bool32 IsOnFlingActivation(enum HoldEffect holdEffect)             { return gHoldEffectsInfo[holdEffect].onFling; }
 bool32 IsBoosterEnergyActivation(enum HoldEffect holdEffect)       { return gHoldEffectsInfo[holdEffect].boosterEnergy; }
 bool32 IsOrbsWhiteHerbActivation(enum HoldEffect holdEffect)       { return gHoldEffectsInfo[holdEffect].orbsWhiteHerbActivation; }
+bool32 IsJabocaRowapActivation(enum HoldEffect holdEffect)         { return gHoldEffectsInfo[holdEffect].jabocaRowap; }
 
 bool32 IsForceTriggerItemActivation(enum HoldEffect holdEffect)
 {
@@ -127,7 +129,7 @@ static enum ItemEffect TryBerserkGene(enum BattlerId battler)
     return ITEM_STATS_CHANGE;
 }
 
-static enum ItemEffect RestoreWhiteHerbStats(enum BattlerId battler)
+static enum ItemEffect RestoreWhiteHerbStats(enum BattlerId battler, ActivationTiming timing)
 {
     enum ItemEffect effect = ITEM_NO_EFFECT;
 
@@ -141,7 +143,11 @@ static enum ItemEffect RestoreWhiteHerbStats(enum BattlerId battler)
     }
 
     if (effect != ITEM_NO_EFFECT)
+    {
+        if (timing != IsOnFlingActivation)
+            BattleScriptCall(BattleScript_RemoveItem);
         BattleScriptCall(BattleScript_WhiteHerbRet);
+    }
 
     return effect;
 }
@@ -202,7 +208,7 @@ static enum ItemEffect TryKingsRock(enum BattlerId battlerAtk, enum BattlerId ba
     // delivered its own flinch is filtered by the !volatiles.flinched check below), then
     // the item is consumed at move end (MOVEEND_DETERMINISTIC_HOLD_CONSUME) so it never
     // re-triggers. The flinch is set via SetMoveEffect, which doesn't pass through the
-    // DETERMINISTIC_FLINCH anti-lock cap (TryTriggerAdditionalEffect), so — like Fake
+    // DETERMINISTIC_FLINCH anti-lock cap (RollAdditionalEffectChance), so — like Fake
     // Out — it flinches even a target that flinched last turn.
     bool32 flinches;
     if (GetConfig(DETERMINISTIC_HOLD_EFFECTS))
@@ -511,8 +517,13 @@ static enum ItemEffect TryMentalHerb(enum BattlerId battler, ActivationTiming ti
         }
     }
 
-    if (effect)
+
+    if (effect != ITEM_NO_EFFECT)
+    {
+        if (timing != IsOnFlingActivation)
+            BattleScriptCall(BattleScript_RemoveItem);
         BattleScriptCall(BattleScript_MentalHerbCureRet);
+    }
 
     return effect;
 }
@@ -570,7 +581,7 @@ static enum ItemEffect TryShellBell(enum BattlerId battlerAtk)
 {
     enum ItemEffect effect = ITEM_NO_EFFECT;
 
-    if (gBattleScripting.savedDmg > 0
+    if (gBattleStruct->accumulatedDamage > 0
      && !gBattleStruct->unableToUseMove
      && GetMoveEffect(gCurrentMove) != EFFECT_FUTURE_SIGHT
      && gBattleStruct->battlerState[battlerAtk].originalBattlerPartyId == PARTY_SIZE
@@ -585,7 +596,7 @@ static enum ItemEffect TryShellBell(enum BattlerId battlerAtk)
             healDivisor = BUFF_SHELL_BELL_DENOMINATOR;
         if (EmergencyExitCanBeTriggered(battlerAtk, GetBattlerAbility(battlerAtk)))
             gSpecialStatuses[battlerAtk].shellBellEmergencyExit = TRUE;
-        SetHealAmount(battlerAtk, gBattleScripting.savedDmg / healDivisor);
+        SetHealAmount(battlerAtk, gBattleStruct->accumulatedDamage / healDivisor);
         BattleScriptCall(BattleScript_ItemHealHP_Ret);
         effect = ITEM_HP_CHANGE;
     }
@@ -599,8 +610,8 @@ static enum ItemEffect TryLifeOrb(enum BattlerId battlerAtk)
 
     if (!gBattleStruct->unableToUseMove
      && gBattleStruct->battlerState[battlerAtk].originalBattlerPartyId == PARTY_SIZE
-     && (IsAnyTargetTurnDamaged(battlerAtk, INCLUDING_SUBSTITUTES) || gBattleScripting.savedDmg > 0)
-     && !IsAbilityOrInnateAndRecord(battlerAtk, GetBattlerAbility(battlerAtk), ABILITY_MAGIC_GUARD))
+     && IsAnyTargetTurnDamaged(battlerAtk, INCLUDING_SUBSTITUTES)
+     && !IsAbilityOrInnateAndRecord(battlerAtk, GetBattlerAbility(battlerAtk), ABILITY_MAGIC_GUARD)) // FORK: innate-aware Magic Guard
     {
         SetPassiveDamageAmount(battlerAtk, GetNonDynamaxMaxHP(battlerAtk) / 10);
         BattleScriptCall(BattleScript_LifeOrbActivates);
@@ -616,7 +627,6 @@ static enum ItemEffect TryStickyBarbOnTargetHit(enum BattlerId battlerDef, enum 
 
     if (IsBattlerTurnDamaged(battlerDef, EXCLUDING_SUBSTITUTES)
      && !CanBattlerAvoidContactEffects(battlerAtk, battlerDef, GetBattlerAbility(battlerAtk), GetBattlerHoldEffect(battlerAtk), gCurrentMove)
-     && !DoesSubstituteBlockMove(battlerAtk, battlerDef, gCurrentMove)
      && IsBattlerAlive(battlerAtk)
      && CanStealItem(battlerAtk, battlerDef, item)
      && gBattleMons[battlerAtk].item == ITEM_NONE)
@@ -1043,9 +1053,8 @@ static enum ItemEffect CriticalHitRatioUp(enum BattlerId battler, enum Item item
 {
     enum ItemEffect effect = ITEM_NO_EFFECT;
 
-    if (!gBattleMons[battler].volatiles.focusEnergy
-     && !gBattleMons[battler].volatiles.dragonCheer
-     // FORK: DETERMINISTIC_HOLD_EFFECTS arms Laser Focus below instead of Focus Energy, so a
+    if (!gBattleMons[battler].volatiles.criticalHitBoost
+     // FORK: DETERMINISTIC_HOLD_EFFECTS arms Laser Focus below instead of a crit boost, so a
      // second Lansat (e.g. regrown by Harvest) must not fire while that crit is still pending
      // -- it would be wasted. Test: test/fork/deterministic_hold_effects.c ("Harvested Lansat").
      && !(GetConfig(DETERMINISTIC_HOLD_EFFECTS) && gBattleMons[battler].volatiles.laserFocusTimer > 0)
@@ -1057,14 +1066,9 @@ static enum ItemEffect CriticalHitRatioUp(enum BattlerId battler, enum Item item
         // behavior) never lands under DETERMINISTIC_CRITICAL_HITS, so reuse Laser Focus's
         // "next move always crits" volatile instead, which the AI already reads.
         if (GetConfig(DETERMINISTIC_HOLD_EFFECTS))
-        {
-            // NB: upstream dropped the separate laserFocus bool in the 1.17.0 sync; the timer alone is the flag now.
             gBattleMons[battler].volatiles.laserFocusTimer = B_LASER_FOCUS_TIMER;
-        }
         else
-        {
-            gBattleMons[battler].volatiles.focusEnergy = TRUE;
-        }
+            gBattleMons[battler].volatiles.criticalHitBoost = CRIT_BOOST_TWO_STAGES;
         BattleScriptCall(BattleScript_BerryFocusEnergy);
         effect = ITEM_EFFECT_OTHER;
     }
@@ -1205,7 +1209,7 @@ enum ItemEffect ItemBattleEffects(enum BattlerId itemBattler, enum BattlerId bat
         effect = TryBoosterEnergy(itemBattler, GetBattlerAbility(itemBattler));
         break;
     case HOLD_EFFECT_WHITE_HERB:
-        effect = RestoreWhiteHerbStats(itemBattler);
+        effect = RestoreWhiteHerbStats(itemBattler, timing);
         break;
     case HOLD_EFFECT_MIRROR_HERB:
         effect = TryConsumeMirrorHerb(itemBattler);
@@ -1356,14 +1360,18 @@ enum ItemEffect ItemBattleEffects(enum BattlerId itemBattler, enum BattlerId bat
     {
         gLastUsedItem = item;
         gBattleScripting.battler = gPotentialItemEffectBattler = itemBattler;
-        if (gItemsInfo[item].pocket == POCKET_BERRIES)
-            GetBattlerPartyState(itemBattler)->ateBerry = TRUE;
         // FORK: B_FRONTIER_BATTLE_INFO — a hold effect that visibly activated (Life Orb
         // recoil, Leftovers/berry heal, Black Sludge, a status orb, a stat-boost berry,
         // …) reveals the item to the player, so mark it seen for the viewer. Silent
         // effects (e.g. Amulet Coin) return ITEM_NO_EFFECT and never reach here. A later
         // consumed/removed item then reads as "None" rather than "?".
         gBattleStruct->infoItemRevealed[GetBattlerSide(itemBattler)] |= 1u << gBattlerPartyIndexes[itemBattler];
+    }
+
+    if (GetItemPocket(item) == POCKET_BERRIES && (effect || gBattleScripting.overrideBerryRequirements > 0))
+    {
+        GetBattlerPartyState(itemBattler)->belchActive = TRUE;
+        gSpecialStatuses[itemBattler].ateBerry = TRUE;
     }
 
     return effect;

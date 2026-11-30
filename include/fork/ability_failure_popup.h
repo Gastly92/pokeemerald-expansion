@@ -9,7 +9,7 @@
 // touching nothing, when the feature is off.
 bool32 TryPrepareAbilityFailurePopUp(enum BattlerId battler, enum Ability ability);
 
-// Roar / Whirlwind (BS_JumpIfRoarFails): when Guard Dog, chosen or innate, blocks the switch, runs
+// Roar / Whirlwind (HandleSetEffectRoar): when Guard Dog, chosen or innate, blocks the switch, runs
 // the pop-up and then failScript, and returns TRUE.
 bool32 TryFailWithGuardDogPopUp(enum BattlerId battler, const u8 *failScript);
 
@@ -17,7 +17,7 @@ bool32 TryFailWithGuardDogPopUp(enum BattlerId battler, const u8 *failScript);
 // pop-up first when an ability is what stopped the status passing over.
 void TryAnnouncePsychoShiftBlocker(void);
 
-// Rest (BS_JumpIfAbilityPreventsRest), once gBattlescriptCurrInstr is the fail script: puts the
+// Rest (HandleSetEffectRest), once gBattlescriptCurrInstr is the fail script: puts the
 // pop-up of the Leaf Guard / Shields Down / Sweet Veil that blocked it first.
 void TryAnnounceRestBlocker(enum BattlerId battler);
 

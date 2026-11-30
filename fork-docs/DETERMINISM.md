@@ -80,7 +80,7 @@ a flinch effect is first gated on super effective / STAB like any other effect
 only from a Normal user), and this flag then prevents a *gated* flinch from being
 re-applied to a foe that was flinched the previous turn, so a fast flincher can't
 chain it into an inescapable lock (each flinch "uses up" the next turn's).
-Implemented in `TryTriggerAdditionalEffect()` (`src/fork/deterministic_moves.c`); the "flinched
+Implemented in `RollAdditionalEffectChance()` (`src/fork/deterministic_moves.c`); the "flinched
 last turn" bit is snapshotted per battler in `HandleEndTurn_ContinueBattle`
 (`src/battle_main.c`, `BattlerState.flinchedLastTurn`) just before the volatile is
 cleared. Guaranteed flinches (chance ≥ 100%) and **Fake Out** / any first-turn-only
@@ -113,7 +113,7 @@ the boosters can't restore flinch-lock. **G-Max Replenish** is folded in here to
 its berry recovery is a chance-less (primary) effect that rolls its own flat 50%
 inside `SetMoveEffect`'s `MOVE_EFFECT_RECYCLE_BERRIES` case, and under this flag it
 always restores the side's eaten berries. Implemented in
-`TryTriggerAdditionalEffect()` / `DeterministicAdditionalEffectApplies()`
+`RollAdditionalEffectChance()` / `DeterministicAdditionalEffectApplies()`
 (`src/fork/deterministic_moves.c`), called from `Cmd_setadditionaleffects`; the AI is taught
 the same condition via `AI_IsAdditionalEffectReliable` (`src/battle_ai_util.c`,
 used by `AI_CalcAdditionalEffectScore`). (The super-effective branch relies on a
@@ -292,7 +292,7 @@ off on board state, not luck. All gated on `GetConfig(DETERMINISTIC_ABILITIES)` 
 effect** (immunity/substitute/contact checks still gate): Static (paralysis),
 Poison Point & Poison Touch (poison), Flame Body (burn), Cute Charm (infatuation —
 and the opposite-gender requirement is dropped, attempts regardless of gender),
-Toxic Chain (bad poison; roll in `SetToxicChainPriority`,
+Toxic Chain (bad poison; roll in `MoveEndQueueDancerToxicChain`,
 `src/battle_script_commands.c`), Cursed Body (disable the used move). **Effect
 Spore** stops being a status ability altogether: it drops the trigger roll *and*
 the 3-way poison/paralysis/sleep pick and instead always lowers the **contact
@@ -361,7 +361,7 @@ Tuning: `DETERMINISTIC_INFATUATION_TURNS`, `DETERMINISTIC_INFATUATION_DMG_PERCEN
 Makes the status conditions whose effect is a roll into legible, state-based
 outcomes. **Infatuation**: the opposite-gender requirement is dropped (matching
 `DETERMINISTIC_ABILITIES`' Cute Charm) at all three application sites (Attract
-`Cmd_*`, `BS_TrySetInfatuation`, Cute Charm); instead of the 50% "won't attack"
+`Cmd_*`, `HandleSetEffectAttract`, Cute Charm); instead of the 50% "won't attack"
 coin flip the battler always acts, and its moves **against the loved target deal
 `DETERMINISTIC_INFATUATION_DMG_PERCENT`% damage** (a final-damage modifier in
 `GetOtherModifiers`, `src/battle_util.c`, so the AI's shared damage prediction

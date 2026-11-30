@@ -6,7 +6,9 @@ Frontier:
 - **The roster** (`src/fork/frontier_extended_mons.c`) — modern competitive sets that
   replace upstream's `gBattleFrontierMons`, tuned around the `DETERMINISTIC_*` changes.
 - **The draft** (`src/fork/frontier_draft.c`) — the rules that pick from it: uniqueness,
-  tier gating, gimmick limits, and per-slot placement constraints.
+  tier gating, gimmick limits, and per-slot placement constraints. The loops that apply them
+  to each team (Factory rentals, Factory opponents, the Factory Brain, Tower opponents) are in
+  `src/fork/frontier_facility_draft.c`, hooked into upstream's `PickRandomFacilityMons`.
 
 Plus the **species tier map** (`src/fork/species_tiers.c`) that the draft gates on.
 

@@ -47,7 +47,7 @@ void ActivateTera(enum BattlerId battler)
 void ApplyBattlerVisualsForTeraAnim(enum BattlerId battler)
 {
     struct Pokemon *party = GetBattlerParty(battler);
-    u32 index = gBattlerPartyIndexes[battler];
+    enum PartySlot index = gBattlerPartyIndexes[battler];
 
     // Show indicator and do palette blend.
     UpdateHealthboxAttribute(gHealthboxSpriteIds[battler], &party[index], HEALTHBOX_ALL);
@@ -71,10 +71,10 @@ bool32 CanTerastallize(enum BattlerId battler)
 {
     enum HoldEffect holdEffect = GetBattlerHoldEffectIgnoreNegation(battler);
 
-    if (gBattleMons[battler].volatiles.transformed && GET_BASE_SPECIES_ID(gBattleMons[battler].species) == SPECIES_TERAPAGOS)
+    if (gBattleMons[battler].volatiles.transformed && GetBaseSpecies(gBattleMons[battler].species) == SPECIES_TERAPAGOS)
         return FALSE;
 
-    if (!(gBattleTypeFlags & BATTLE_TYPE_TRAINER) && !IsOnPlayerSide(battler))
+    if (!HasAnyBattleFlags(BATTLE_TYPE_TRAINER) && !IsOnPlayerSide(battler))
         return FALSE;
 
     if (TESTING || !IsOnPlayerSide(battler) || GetConfig(FEATURE_FREE_GIMMICKS))
@@ -82,7 +82,7 @@ bool32 CanTerastallize(enum BattlerId battler)
         // Skip the Tera Orb bag/charge checks. With item-free gimmicks the player
         // needs neither the Tera Orb nor the B_FLAG_TERA_ORB_* charge flags.
     }
-    else if (!CheckBagHasItem(ITEM_TERA_ORB, 1))
+    else if (!HasPlayerUnlockedGimmick(GIMMICK_TERA))
     {
         return FALSE;
     }

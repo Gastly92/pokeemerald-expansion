@@ -11,11 +11,13 @@ extern const u8 BattleScript_RepoisonTick[];
 extern const u8 BattleScript_ToxicUpgradeTick[];
 extern const u8 BattleScript_ReparalyzeDrain[];
 
-// Called from Cmd_trynonvolatilestatus before the vanilla checks. When the current
-// move re-applies a status the target already has and the buff for that status can
-// land, sets up the effect, points gBattlescriptCurrInstr at its script and returns
-// TRUE. Otherwise returns FALSE and the vanilla "already <status>" path runs.
-bool32 TryStatusMoveReapply(void);
+// Called from upstream's HandleSetEffectNonVolatile (src/battle_set_effect.c) before its
+// checks, for a status move. When the current move re-applies a status the target already
+// has and the buff for that status can land, returns TRUE; unless onlyChecking (the
+// canceler's pre-animation failure pass), it also sets up the effect and calls its script,
+// which returns to returnScript. Otherwise returns FALSE and the vanilla "already
+// <status>" path runs.
+bool32 TryStatusMoveReapply(const u8 *returnScript, bool32 onlyChecking);
 
 // AI: TRUE when `move` would re-burn `battlerDef` for an immediate tick.
 bool32 AI_CanReburn(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Ability defAbility, enum Move move);

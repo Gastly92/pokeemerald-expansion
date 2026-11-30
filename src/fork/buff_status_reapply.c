@@ -187,12 +187,16 @@ s32 GetReburnDamage(enum BattlerId battler)
     return GetStatusReapplyDamage(battler, STATUS_REAPPLY_BURN);
 }
 
-bool32 TryStatusMoveReapply(void)
+bool32 TryStatusMoveReapply(const u8 *returnScript, bool32 onlyChecking)
 {
     enum StatusReapply kind = GetStatusReapply(gBattlerAttacker, gBattlerTarget, GetBattlerAbility(gBattlerAttacker), GetBattlerAbility(gBattlerTarget), gCurrentMove);
 
     if (kind == STATUS_REAPPLY_NONE)
         return FALSE;
+    if (onlyChecking)
+        return TRUE;
+
+    BattleScriptPush(returnScript);
 
     if (kind != STATUS_REAPPLY_PARALYSIS)
         SetPassiveDamageAmount(gBattlerTarget, GetStatusReapplyDamage(gBattlerTarget, kind));

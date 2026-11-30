@@ -87,7 +87,7 @@ static bool32 IsItemUsedUpBeforeMove(enum BattlerId battler, enum Move move)
         return FALSE;
     if (!used || GetMoveEffect(move) == EFFECT_FOCUS_PUNCH)
         return FALSE;
-    if (gBattleMons[battler].status1 & STATUS1_SLEEP || gBattleMons[battler].volatiles.truantCounter)
+    if (gBattleMons[battler].status1 & STATUS1_SLEEP || gBattleMons[battler].volatiles.truantToggle)
         return FALSE;
     if (BattlerHasAbility(battler, ABILITY_QUICK_DRAW) && !IsBattleMoveStatus(move)
      && GetConfig(DETERMINISTIC_ABILITIES) && IsBattlersFirstTurn(battler))
@@ -372,7 +372,6 @@ bool32 GetDamagePreviewRange(enum BattlerId battlerAtk, enum BattlerId battlerDe
     enum HoldEffect savedAiHoldEffects[MAX_BATTLERS_COUNT];
     u32 savedAiSpeeds[MAX_BATTLERS_COUNT];
     u32 savedDragonDarts;
-    u32 savedHpPercent;
     enum Species species;
     u32 level, hpScaleNum, hpScaleDen;
     u32 lo = UINT32_MAX, hi = 0;
@@ -413,7 +412,6 @@ bool32 GetDamagePreviewRange(enum BattlerId battlerAtk, enum BattlerId battlerDe
     gBattleStruct->dynamicMoveCategory = DAMAGE_CATEGORY_NONE;
 
     savedDragonDarts = gAiLogicData->dragonDartsHitsBothTarget;
-    savedHpPercent = gAiLogicData->hpPercents[battlerDef];
     for (enum BattlerId b = 0; b < gBattlersCount; b++)
     {
         savedAbility[b] = gBattleMons[b].ability;
@@ -463,10 +461,7 @@ bool32 GetDamagePreviewRange(enum BattlerId battlerAtk, enum BattlerId battlerDe
 
     // A known Sturdy / Focus Sash / Disguise at full HP survives any single hit, so nothing is
     // promised as a KO. Asked here, while the AI's knowledge model holds only what the player
-    // has seen; its cached HP% may be stale in the menu, so it is set from the bar first.
-    gAiLogicData->hpPercents[battlerDef] = realDef.hp * 100 / realDef.maxHP;
-    if (gAiLogicData->hpPercents[battlerDef] == 0)
-        gAiLogicData->hpPercents[battlerDef] = 1;
+    // has seen (upstream 1.18.0 reads its HP% live, so it matches the bar).
     endures = CanEndureHit(battlerAtk, battlerDef, move);
 
     for (u32 frail = 0; frail < 2; frail++)
@@ -525,7 +520,6 @@ bool32 GetDamagePreviewRange(enum BattlerId battlerAtk, enum BattlerId battlerDe
         gAiLogicData->speedStats[b] = savedAiSpeeds[b];
     }
     gAiLogicData->dragonDartsHitsBothTarget = savedDragonDarts;
-    gAiLogicData->hpPercents[battlerDef] = savedHpPercent;
     gBattleStruct->dynamicMoveType = sSavedDynamicMoveType;
     gBattleStruct->dynamicMoveCategory = sSavedDynamicMoveCategory;
     if (armedForm)

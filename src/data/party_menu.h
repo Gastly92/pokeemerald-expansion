@@ -768,6 +768,7 @@ static const u8 *const sDescriptionStringTable[] =
     [PARTYBOX_DESC_SECOND]     = gText_Second_PM,
     [PARTYBOX_DESC_THIRD]      = gText_Third_PM,
     [PARTYBOX_DESC_FOURTH]     = gText_Fourth,
+    [PARTYBOX_DESC_FIFTH]      = gText_Fifth,
     [PARTYBOX_DESC_ABLE]       = gText_Able2,
     [PARTYBOX_DESC_NOT_ABLE]   = gText_NotAble,
     [PARTYBOX_DESC_ABLE_2]     = gText_Able3,
@@ -775,8 +776,7 @@ static const u8 *const sDescriptionStringTable[] =
     [PARTYBOX_DESC_LEARNED]    = gText_Learned,
     [PARTYBOX_DESC_HAVE]       = gText_Have,
     [PARTYBOX_DESC_DONT_HAVE]  = gText_DontHave,
-    // FORK: 6v6 Frontier party picker ordinals (see PARTYBOX_DESC_FIFTH/SIXTH).
-    [PARTYBOX_DESC_FIFTH]      = gText_Fifth_PM,
+    // FORK: 6v6 Frontier party picker ordinal (see PARTYBOX_DESC_SIXTH).
     [PARTYBOX_DESC_SIXTH]      = gText_Sixth_PM,
 };
 

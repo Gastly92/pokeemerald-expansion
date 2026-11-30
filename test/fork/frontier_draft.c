@@ -153,8 +153,9 @@ TEST("Frontier draft: two formes of one Pokémon don't make a party eligible")
 
 // The endless Factory's swap after a Frontier Brain match drafts from rentalMons[3..5],
 // which factory_setopponentmons fills from gFrontierTempParty. GenerateOpponentMons seeds
-// that with a regular team before FillFactoryBrainParty builds the Brain's real one, so the
-// Brain has to overwrite it, or the player is offered a team they never fought.
+// that with a regular team before the Brain's real one is built (FillTrainerParty ->
+// TryForkDraftFactoryBrainParty), so the Brain has to overwrite it, or the player is offered
+// a team they never fought.
 TEST("Factory: the swap after the Frontier Brain offers the Brain's team")
 {
     u32 run, i;
@@ -177,7 +178,8 @@ TEST("Factory: the swap after the Frontier Brain offers the Brain's team")
         CallBattleFactoryFunction();
         gSpecialVar_0x8004 = BATTLE_FACTORY_FUNC_GENERATE_OPPONENT_MONS;
         CallBattleFactoryFunction();
-        FillFactoryBrainParty();
+        TRAINER_BATTLE_PARAM.opponentA = TRAINER_FRONTIER_BRAIN;
+        FillFrontierTrainerParty(FRONTIER_PARTY_SIZE);
         gSpecialVar_0x8004 = BATTLE_FACTORY_FUNC_SET_OPPONENT_MONS;
         CallBattleFactoryFunction();
 

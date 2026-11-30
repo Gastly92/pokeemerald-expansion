@@ -45,7 +45,7 @@
 // The toggle is registered in the runtime config system (BUFF_CONFIG_DEFINITIONS)
 // so battle tests can flip it per-test; the magnitude lives in the plain
 // compile-time constant below. Stock behavior (flag off): a single seeder, and
-// re-seeding an already-seeded foe fails. See Cmd_setseeded() in
+// re-seeding an already-seeded foe fails. See HandleSetEffectLeechSeed() in
 // src/battle_script_commands.c and HandleEndTurnLeechSeed() in
 // src/battle_end_turn.c.
 #define BUFF_LEECH_SEED TRUE
@@ -66,7 +66,7 @@
 // Safeguard, Substitute; Magic Guard takes no tick. Damaging moves with a burn
 // secondary (Scald, Flamethrower...) are unaffected. The toggle is registered in
 // BUFF_CONFIG_DEFINITIONS so battle tests can flip it per-test. See
-// src/fork/buff_status_reapply.c (hooked from Cmd_trynonvolatilestatus).
+// src/fork/buff_status_reapply.c (hooked from HandleSetEffectNonVolatile).
 #define BUFF_REBURN TRUE
 
 // Divisor for the BUFF_REBURN tick: damage = target's max HP /
@@ -87,7 +87,7 @@
 // unless the user has Corrosion, Immunity, Pastel Veil, Misty Terrain, Safeguard,
 // Substitute...). Magic Guard takes no tick and Poison Heal would heal from it, so
 // both still fail. Damaging moves with a poison secondary are unaffected. See
-// src/fork/buff_status_reapply.c (hooked from Cmd_trynonvolatilestatus).
+// src/fork/buff_status_reapply.c (hooked from HandleSetEffectNonVolatile).
 #define BUFF_REPOISON TRUE
 
 // When TRUE, a paralysis *status* move (Thunder Wave, Stun Spore, Glare) used on a
@@ -98,7 +98,7 @@
 // Wave, Limber, Misty Terrain, Safeguard, Substitute...), and it fails if the foe
 // has no PP left to lose. Magic Guard does not block it (no damage is dealt).
 // Damaging moves with a paralysis secondary are unaffected. See
-// src/fork/buff_status_reapply.c (hooked from Cmd_trynonvolatilestatus).
+// src/fork/buff_status_reapply.c (hooked from HandleSetEffectNonVolatile).
 #define BUFF_REPARALYZE TRUE
 
 // PP each of the foe's moves loses on a BUFF_REPARALYZE drain. Ignored when

@@ -91,13 +91,13 @@ SINGLE_BATTLE_TEST("DETERMINISTIC_ADDITIONAL_EFFECTS: a guaranteed (100%) effect
 
 DOUBLE_BATTLE_TEST("DETERMINISTIC_ADDITIONAL_EFFECTS: G-Max Replenish always recycles allies' berries")
 {
-    // Upstream rolls a flat 50% for the berry recovery inside SetMoveEffect (the effect
-    // itself is declared with no chance, so it never reaches TryTriggerAdditionalEffect).
-    // With the flag on it always restores, for every value of the tag; the stock coin flip
-    // is still covered by the flag-off tests in test/battle/gimmick/dynamax.c.
-    PASSES_RANDOMLY(2, 2, RNG_G_MAX_REPLENISH);
+    // Since upstream 1.18.0 the berry recovery is an ordinary 50% additional effect
+    // (MOVE_EFFECT_RECYCLE, self + onSide), so it goes through RollAdditionalEffectChance:
+    // G-Max Replenish is Normal-type and only Snorlax can use it, so the STAB gate always
+    // lands it. The stock coin flip is covered by test/battle/gimmick/dynamax.c.
+    PASSES_RANDOMLY(2, 2, RNG_SECONDARY_EFFECT);
     GIVEN {
-        ASSUME(MoveHasAdditionalEffectSelf(MOVE_G_MAX_REPLENISH, MOVE_EFFECT_RECYCLE_BERRIES));
+        ASSUME(MoveHasAdditionalEffectSelf(MOVE_G_MAX_REPLENISH, MOVE_EFFECT_RECYCLE));
         ASSUME(GetItemHoldEffect(ITEM_APICOT_BERRY) == HOLD_EFFECT_SP_DEFENSE_UP);
         WITH_CONFIG(DETERMINISTIC_ADDITIONAL_EFFECTS, TRUE);
         PLAYER(SPECIES_SNORLAX) { Item(ITEM_APICOT_BERRY); GigantamaxFactor(TRUE); }

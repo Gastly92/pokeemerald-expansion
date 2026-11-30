@@ -98,7 +98,7 @@ TEST("Species tiers: no drafted forme is less restricted than its base forme")
     for (i = 0; i < gFrontierExtendedMonsCount; i++)
     {
         u32 species = gFrontierExtendedMons[i].species;
-        u32 baseSpecies = GET_BASE_SPECIES_ID(species);
+        u32 baseSpecies = GetBaseSpecies(species);
         enum SpeciesTier tier, baseTier;
 
         if (species == baseSpecies)

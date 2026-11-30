@@ -6,6 +6,7 @@
 #include "battle_factory.h" // CallBattleFactoryFunction (rental rebuild test)
 #include "constants/battle_factory.h"
 #include "constants/battle_frontier.h" // FLAG_FRONTIER_MON_FACTORY
+#include "fork/frontier_facility_draft.h" // CreateFacilityMonFromSet
 #include "config_changes.h"
 #include "item.h" // gItemsInfo (accuracy-item redundancy test)
 #include "fork/frontier_extended_mons.h"
@@ -467,10 +468,10 @@ TEST("Frontier extended roster: drafted mon gets Gigantamax Factor iff its speci
     const struct TrainerMon gmaxSet = { .species = SPECIES_CHARIZARD, .moves = { MOVE_TACKLE } };
     const struct TrainerMon plainSet = { .species = SPECIES_SALAMENCE, .moves = { MOVE_TACKLE } };
 
-    CreateFacilityMon(&gmaxSet, 50, MAX_PER_STAT_IVS, 0, 0, &mon);
+    CreateFacilityMonFromSet(&gmaxSet, 50, MAX_PER_STAT_IVS, 0, 0, &mon);
     EXPECT(GetMonData(&mon, MON_DATA_GIGANTAMAX_FACTOR));
 
-    CreateFacilityMon(&plainSet, 50, MAX_PER_STAT_IVS, 0, 0, &mon);
+    CreateFacilityMonFromSet(&plainSet, 50, MAX_PER_STAT_IVS, 0, 0, &mon);
     EXPECT(!GetMonData(&mon, MON_DATA_GIGANTAMAX_FACTOR));
 }
 
@@ -486,10 +487,10 @@ TEST("Frontier extended roster: drafted mon gets the maximum Dynamax Level by de
     const struct TrainerMon defaultSet = { .species = SPECIES_SALAMENCE, .moves = { MOVE_TACKLE } };
     const struct TrainerMon explicitSet = { .species = SPECIES_SALAMENCE, .moves = { MOVE_TACKLE }, .dynamaxLevel = 5 };
 
-    CreateFacilityMon(&defaultSet, 50, MAX_PER_STAT_IVS, 0, 0, &mon);
+    CreateFacilityMonFromSet(&defaultSet, 50, MAX_PER_STAT_IVS, 0, 0, &mon);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_DYNAMAX_LEVEL), MAX_DYNAMAX_LEVEL);
 
-    CreateFacilityMon(&explicitSet, 50, MAX_PER_STAT_IVS, 0, 0, &mon);
+    CreateFacilityMonFromSet(&explicitSet, 50, MAX_PER_STAT_IVS, 0, 0, &mon);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_DYNAMAX_LEVEL), 5);
 }
 
@@ -502,11 +503,11 @@ TEST("Frontier extended roster: drafted mon uses Return at max friendship instea
     const struct TrainerMon frustrationSet = { .species = SPECIES_SNORLAX, .moves = { MOVE_FRUSTRATION, MOVE_TACKLE } };
     const struct TrainerMon returnSet = { .species = SPECIES_SNORLAX, .moves = { MOVE_RETURN, MOVE_TACKLE } };
 
-    CreateFacilityMon(&frustrationSet, 50, MAX_PER_STAT_IVS, 0, 0, &mon);
+    CreateFacilityMonFromSet(&frustrationSet, 50, MAX_PER_STAT_IVS, 0, 0, &mon);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_MOVE1), MOVE_RETURN);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_FRIENDSHIP), MAX_FRIENDSHIP);
 
-    CreateFacilityMon(&returnSet, 50, MAX_PER_STAT_IVS, 0, FLAG_FRONTIER_MON_FACTORY, &mon);
+    CreateFacilityMonFromSet(&returnSet, 50, MAX_PER_STAT_IVS, 0, FLAG_FRONTIER_MON_FACTORY, &mon);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_MOVE1), MOVE_RETURN);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_FRIENDSHIP), MAX_FRIENDSHIP);
 }
@@ -521,7 +522,7 @@ TEST("Frontier extended roster: a Factory swapped-in mon keeps max friendship fo
     u32 zero = 0;
     const struct TrainerMon returnSet = { .species = SPECIES_LOPUNNY, .moves = { MOVE_RETURN, MOVE_FAKE_OUT } };
 
-    CreateFacilityMon(&returnSet, 100, MAX_PER_STAT_IVS, 0, FLAG_FRONTIER_MON_FACTORY, &mon);
+    CreateFacilityMonFromSet(&returnSet, 100, MAX_PER_STAT_IVS, 0, FLAG_FRONTIER_MON_FACTORY, &mon);
     SetMonData(&mon, MON_DATA_FRIENDSHIP, &zero); // what CopySwappedMonData does upstream
     ApplySwappedMonFriendship(&mon);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_MOVE1), MOVE_RETURN);
@@ -536,7 +537,7 @@ TEST("Frontier extended roster: drafted mon gets its set's per-stat IVs")
     const u32 ivs = TRAINER_PARTY_IVS(31, 0, 31, 0, 31, 31);
     const struct TrainerMon ivSet = { .species = SPECIES_SNORLAX, .moves = { MOVE_TACKLE }, .iv = ivs };
 
-    CreateFacilityMon(&ivSet, 50, MAX_PER_STAT_IVS, 0, 0, &mon);
+    CreateFacilityMonFromSet(&ivSet, 50, MAX_PER_STAT_IVS, 0, 0, &mon);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_IVS), ivs);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_SPEED_IV), 0);
 }
@@ -553,9 +554,9 @@ TEST("Frontier extended roster: drafted mon without a set Tera Type keeps a real
     const struct TrainerMon set = { .species = SPECIES_SNORLAX, .moves = { MOVE_TACKLE } };
     const struct TrainerMon teraSet = { .species = SPECIES_SNORLAX, .moves = { MOVE_TACKLE }, .teraType = TYPE_GHOST };
 
-    CreateFacilityMon(&set, 50, MAX_PER_STAT_IVS, 0, 0, &mon);
+    CreateFacilityMonFromSet(&set, 50, MAX_PER_STAT_IVS, 0, 0, &mon);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_TERA_TYPE), TYPE_NORMAL);
-    CreateFacilityMon(&teraSet, 50, MAX_PER_STAT_IVS, 0, 0, &mon);
+    CreateFacilityMonFromSet(&teraSet, 50, MAX_PER_STAT_IVS, 0, 0, &mon);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_TERA_TYPE), TYPE_GHOST);
 }
 
@@ -789,7 +790,7 @@ static bool32 IsTransformedBattleForm(u32 species)
      || gSpeciesInfo[species].isTotem)
         return TRUE;
 
-    if (GET_BASE_SPECIES_ID(species) == species)
+    if (GetBaseSpecies(species) == species)
         return FALSE;
 
     formChanges = GetSpeciesFormChanges(species);
@@ -1869,7 +1870,7 @@ TEST("Frontier extended roster: no set holds a signature type item its species c
     {
         const struct TrainerMon *set = &gFrontierExtendedMons[i];
         enum HoldEffect holdEffect = GetItemHoldEffect(set->heldItem);
-        enum Species base = GET_BASE_SPECIES_ID(set->species);
+        enum Species base = GetBaseSpecies(set->species);
         enum Species owner;
 
         checked++;

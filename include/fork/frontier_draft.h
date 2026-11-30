@@ -17,7 +17,7 @@ struct TrainerMon;
 // `species`'s dex number.
 bool32 SpeciesListHasDexNum(const enum Species *list, u32 count, enum Species species);
 // TRUE if any of the Battle Factory's saved rentals (resolved through
-// gFacilityTrainerMons) shares `species`'s dex number.
+// GetFactoryMonsTable) shares `species`'s dex number.
 bool32 FactoryRentalsHaveDexNum(enum Species species);
 
 bool32 TeamHasGimmickItemConflict(const u16 *heldItems, u32 count, u16 newItem);

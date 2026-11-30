@@ -2,6 +2,7 @@
 #include "config_changes.h"
 #include "fork/frontier_draft.h"
 #include "battle_frontier.h"
+#include "battle_factory.h"
 #include "data.h"
 #include "item.h"
 #include "pokemon.h"
@@ -68,7 +69,11 @@ bool32 FactoryRentalsHaveDexNum(enum Species species)
 
     for (i = 0; i < ARRAY_COUNT(gSaveBlock2Ptr->frontier.rentalMons); i++)
     {
-        enum Species rental = gFacilityTrainerMons[gSaveBlock2Ptr->frontier.rentalMons[i].monId].species;
+        // Rental monIds index the Factory roster. Read it directly: upstream 1.18.0 no
+        // longer pins gFacilityTrainerMons before a draft. Skip empty (0xFFFF) slots.
+        if (gSaveBlock2Ptr->frontier.rentalMons[i].monId == 0xFFFF)
+            continue;
+        enum Species rental = GetFactoryMonsTable()[gSaveBlock2Ptr->frontier.rentalMons[i].monId].species;
         if (SpeciesToNationalPokedexNum(rental) == dexNum)
             return TRUE;
     }

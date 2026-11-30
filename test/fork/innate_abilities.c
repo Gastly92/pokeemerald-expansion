@@ -2313,7 +2313,7 @@ TEST("Innate abilities: every legendary- and mythical-tier species carries innat
         // The tier lists name the formes the roster rents, so a Mega/Primal/alternate form is checked
         // under its base form's tier -- otherwise Mega Darkrai could (and did) silently drop Pressure --
         // and under its own, for a rented forme whose base is not listed (Keldeo-Resolute).
-        tier = GetSpeciesTier(GET_BASE_SPECIES_ID(species));
+        tier = GetSpeciesTier(GetBaseSpecies(species));
         if (tier != TIER_LEGENDARY && tier != TIER_MYTHICAL)
             tier = GetSpeciesTier(species);
         if (tier != TIER_LEGENDARY && tier != TIER_MYTHICAL)
@@ -2810,7 +2810,7 @@ SINGLE_BATTLE_TEST("FEATURE_INNATE_ABILITIES: innate Limber cures pre-existing p
 // Cute Charm gives a 30% chance (Gen 4+) to infatuate an opposite-gender attacker that lands a
 // contact move on the holder. Wired innate-aware at the ABILITYEFFECT_MOVE_END on-hit site
 // (src/battle_util.c): the chosen-ability dispatch keys off the target's gLastUsedAbility, so an
-// innate Cute Charm fires from the on-hit innate driver (MOVEEND_ABILITIES_INNATE) via that case, and
+// innate Cute Charm fires from the on-hit innate driver (DAMAGED_EFFECTS_BLOCK_TARGET_ABILITY_INNATE) via that case, and
 // the pop-up is overwritten to Cute Charm. A clean upside (it only ever infatuates the FOE), so the
 // innate is a 1:1 copy of the real ability. Milotic is the vehicle: it carries Cute Charm as its
 // Hidden Ability, so with a chosen Marvel Scale the infatuation can only come from the innate.
@@ -2836,7 +2836,7 @@ SINGLE_BATTLE_TEST("FEATURE_INNATE_ABILITIES: innate Cute Charm infatuates an op
 // Regression: Cute Charm used to run as an inline pre-check inside the chosen ability's
 // ABILITYEFFECT_MOVE_END pass, so both scripts were pushed in one call — Static's ran first while
 // the Cute Charm pop-up overwrite was already set, and the two pop-ups ended up bunched together
-// after the paralysis. It now fires from the MOVEEND_ABILITIES_INNATE driver, after Static.
+// after the paralysis. It now fires from the DAMAGED_EFFECTS_BLOCK_TARGET_ABILITY_INNATE driver, after Static.
 SINGLE_BATTLE_TEST("FEATURE_INNATE_ABILITIES: innate Cute Charm resolves after a chosen Static, each with its own pop-up")
 {
     GIVEN {
@@ -4420,7 +4420,7 @@ SINGLE_BATTLE_TEST("FEATURE_INNATE_ABILITIES: Gastro Acid suppresses an innate S
 // chance-based effect is gated on a super-effective / STAB hit, but a Serene Grace / Rainbow
 // boost (a computed chance ABOVE the move's base) bypasses the gate and makes the effect
 // certain. The deterministic resolver keys off the boosted chance, NOT a direct ability check
-// (TryTriggerAdditionalEffect, src/fork/deterministic_moves.c), so an innate Serene Grace —
+// (RollAdditionalEffectChance, src/fork/deterministic_moves.c), so an innate Serene Grace —
 // which feeds the boost through CalcSecondaryEffectChance — trips the gate exactly like the
 // real ability. Fire Punch (Fire, 10% burn) vs a Psychic target is neutral and non-STAB for a
 // Fairy/Flying Togekiss, so without the booster the burn would be gated out.
@@ -6334,7 +6334,7 @@ TEST("Innate abilities: no ability override or frontier set names a reserved abi
 static bool32 MayHaveDarkAura(u16 species)
 {
     // Tier lists name base species only, so a form (G-Max Urshifu) is judged by its base's tier.
-    enum SpeciesTier tier = GetSpeciesTier(IsSpeciesEnabled(species) ? GET_BASE_SPECIES_ID(species) : species);
+    enum SpeciesTier tier = GetSpeciesTier(IsSpeciesEnabled(species) ? GetBaseSpecies(species) : species);
 
     return tier == TIER_LEGENDARY || tier == TIER_MYTHICAL;
 }
@@ -7603,7 +7603,7 @@ SINGLE_BATTLE_TEST("FEATURE_INNATE_ABILITIES: Gastro Acid suppresses an innate U
 
 // ===== On-hit contact reactions =====
 // The first active, scripted ON-HIT innates, fired through the new re-entrant on-hit driver
-// (TryActivateInnateOnHitEffects -> IsActiveOnHitInnate), hooked from the MOVEEND_ABILITIES_INNATE
+// (TryActivateInnateOnHitEffects -> IsActiveOnHitInnate), hooked from the DAMAGED_EFFECTS_BLOCK_TARGET_ABILITY_INNATE
 // step and delegating to the upstream ABILITYEFFECT_MOVE_END case. Rough Skin / Iron Barbs chip a
 // contact attacker 1/8 max HP; Gooey / Tangling Hair drop a contact attacker's Speed by 1. Each is a
 // 1:1 clean-upside copy (a contact reaction only ever hurts the attacker), with the pop-up overwritten

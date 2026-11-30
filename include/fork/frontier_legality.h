@@ -12,7 +12,7 @@
 // FALSE it falls back to the vanilla per-species data.
 //
 // Pass whatever species id the call site was indexing gSpeciesInfo with (a base
-// species, GET_BASE_SPECIES_ID(...), etc.) — this helper does no resolution of
+// species, GetBaseSpecies(...), etc.) — this helper does no resolution of
 // its own.
 static inline bool32 IsSpeciesFrontierBanned(u32 species)
 {

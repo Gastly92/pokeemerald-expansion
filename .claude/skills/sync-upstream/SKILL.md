@@ -66,6 +66,21 @@ split a file, run the same recipe against the new file as `theirs.c`.
 means a divergence went missing inside a hunk upstream had rewritten. This is the
 cheapest guard there is; do it on every file you resolve.
 
+A count can match while a line sits in the wrong place: `patch` applies a hunk at an offset
+when its context occurs twice, which can put it in the wrong function (1.18.0 sync). So also run
+
+```bash
+python3 .claude/skills/sync-upstream/fork_lines_by_function.py ours.c path/to/file.c
+```
+
+which lists every `FORK:`/`UPSTREAM:` line whose enclosing function changed. Each line it
+prints has to be a move you made deliberately. Use it on git-resolved files too: git's
+alignment can be wrong in files where upstream moved big blocks.
+
+**Don't trust git's markers where upstream moved code.** If a hunk's two sides don't line
+up (upstream's new block "conflicting" with an unrelated fork line, a function header
+spliced onto another body), use the fork-delta method for that whole file.
+
 Resolution policy, per CLAUDE.md: keep our intentional divergences, take upstream
 everywhere else. Before deleting a fork divergence because upstream "fixed it too",
 diff the two over the edge cases ours was written for.

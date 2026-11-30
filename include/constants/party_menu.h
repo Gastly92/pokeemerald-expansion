@@ -1,9 +1,6 @@
 #ifndef GUARD_CONSTANTS_PARTY_MENU_H
 #define GUARD_CONSTANTS_PARTY_MENU_H
 
-#define PC_MON_CHOSEN 0xFE
-#define PARTY_NOTHING_CHOSEN 0xFF
-
 #define AILMENT_NONE  0
 #define AILMENT_PSN   1
 #define AILMENT_PRZ   2
@@ -74,18 +71,17 @@
 #define PARTYBOX_DESC_SECOND      3
 #define PARTYBOX_DESC_THIRD       4
 #define PARTYBOX_DESC_FOURTH      5
-#define PARTYBOX_DESC_ABLE        6
-#define PARTYBOX_DESC_NOT_ABLE    7
-#define PARTYBOX_DESC_ABLE_2      8
-#define PARTYBOX_DESC_NOT_ABLE_2  9
-#define PARTYBOX_DESC_LEARNED     10
-#define PARTYBOX_DESC_HAVE        11
-#define PARTYBOX_DESC_DONT_HAVE   12
+#define PARTYBOX_DESC_FIFTH       6
+#define PARTYBOX_DESC_ABLE        7
+#define PARTYBOX_DESC_NOT_ABLE    8
+#define PARTYBOX_DESC_ABLE_2      9
+#define PARTYBOX_DESC_NOT_ABLE_2  10
+#define PARTYBOX_DESC_LEARNED     11
+#define PARTYBOX_DESC_HAVE        12
+#define PARTYBOX_DESC_DONT_HAVE   13
 // FORK: B_FRONTIER_PARTY_SIZE_6V6 lets the Frontier party picker select up to 6
-// mons. Vanilla only defined the FIRST..FOURTH ordinals, so a 5th/6th pick
-// printed the wrong table entry ("ABLE"/"NOT ABLE"). These extend the ordinals
-// to six; appended at the end so the existing indices are unchanged.
-#define PARTYBOX_DESC_FIFTH       13
+// mons. Upstream defines FIRST..FIFTH; SIXTH is appended at the end so upstream's
+// indices are unchanged (src/party_menu.c maps picks through sFrontierPartyOrderDescIds).
 #define PARTYBOX_DESC_SIXTH       14
 
 #define SELECTWINDOW_ACTIONS     0

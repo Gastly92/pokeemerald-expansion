@@ -24,7 +24,7 @@
 // crit-ratio boosts doing nothing, two dedicated crit-enablers escalate to a
 // guaranteed crit under this flag: Focus Energy and Dragon Cheer each arm a
 // one-shot guaranteed crit on the affected battler's next attack (reusing Laser
-// Focus's volatile; see Cmd_setfocusenergy), and Super Luck guarantees a crit on
+// Focus's volatile; see ArmDeterministicCritAfterPumping), and Super Luck guarantees a crit on
 // the user's first turn on the field (its +1 crit stage still stacks every turn),
 // mirroring the fork's deterministic Stench. Crit-blocking (Battle Armor, Shell
 // Armor, Lucky Chant) is unaffected. See IsCriticalHit()/CalcCritChanceStage()
@@ -81,7 +81,7 @@
 // first-turn-only flincher, which can't be used on consecutive turns anyway) are
 // exempt and always flinch. Inner Focus / Shield Dust / Covert Cloak immunity is
 // unchanged. Required by DETERMINISTIC_ADDITIONAL_EFFECTS so its super-effective/
-// STAB flinches can't lock. See TryTriggerAdditionalEffect() in src/fork/deterministic_moves.c.
+// STAB flinches can't lock. See RollAdditionalEffectChance() in src/fork/deterministic_moves.c.
 #define DETERMINISTIC_FLINCH TRUE
 
 // When TRUE, a move's chance-based additional effect (burn, paralysis, a stat
@@ -108,7 +108,7 @@
 // that path: G-Max Replenish's berry recovery (a flat 50% coin flip in
 // SetMoveEffect's MOVE_EFFECT_RECYCLE_BERRIES case, because the effect itself is
 // declared with no chance) always restores the allies' eaten berries.
-// See TryTriggerAdditionalEffect() and DeterministicAdditionalEffectApplies() in
+// See RollAdditionalEffectChance() and DeterministicAdditionalEffectApplies() in
 // src/fork/deterministic_moves.c.
 #define DETERMINISTIC_ADDITIONAL_EFFECTS TRUE
 
@@ -259,7 +259,7 @@
 //     Poison Point and Poison Touch (poison), Flame Body (burn),
 //     Cute Charm (infatuation — and the opposite-gender requirement is dropped, so
 //     it attempts regardless of gender), Toxic Chain (bad poison; the roll in
-//     SetToxicChainPriority in src/battle_script_commands.c), Cursed Body (disable
+//     MoveEndQueueDancerToxicChain in src/battle_move_resolution.c), Cursed Body (disable
 //     the used move).
 //   - Effect Spore stops being a status ability entirely: instead of the 30% roll and
 //     the 3-way poison/paralysis/sleep pick it always lowers the CONTACT ATTACKER's

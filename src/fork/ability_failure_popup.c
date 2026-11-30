@@ -86,7 +86,7 @@ void TryAnnounceRestBlocker(enum BattlerId battler)
     enum Ability ability = GetBattlerAbility(battler);
     u32 sideBattler;
 
-    // Same order as BS_JumpIfAbilityPreventsRest.
+    // Same order as HandleSetEffectRest.
     if (GetConfig(B_LEAF_GUARD_PREVENTS_REST) >= GEN_5 && IsLeafGuardProtected(battler, ability))
         PopUpBeforeCurrentScript(battler, ABILITY_LEAF_GUARD);
     else if (IsShieldsDownProtected(battler, ability))
