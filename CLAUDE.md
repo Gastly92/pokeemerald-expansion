@@ -448,6 +448,16 @@ the work was re-hooking fork features onto code upstream rewrote, not resolving 
   scripts directly after `BattleScript_SilentAbilityRevealed`, whose last line had been sharing the
   next label's `return`. Git kept both sides, and the fork script would have run straight into the
   Illusion loop. Fork scripts now end with their own `return`.
+- **A handler inherits battler globals that a jumped-to script set itself.** Upstream's
+  `SetMoveEffect` sets `gBattleScripting.battler` to the attacker and `gEffectBattler` to the effect
+  battler before calling a handler. The Leech Seed re-drain's messages read `B_SCR` / `B_EFF`, so
+  they named the wrong mon until the handler set both. Only the `MESSAGE` assertions caught it.
+- **A fork test can encode a parity claim that was never true.** Five "Mold Breaker pierces an
+  innate X" tests asserted that no cure follows, "exactly like the real ability". But upstream has
+  always cured the real ability at that move's end (`GetBattlerAbilityIgnoreMoldBreaker`). The innate
+  only caught up a move later, and 1.18.0's per-target step took even that away. Before rewriting a
+  test after a sync, run the same scenario with the real ability (a throwaway test file is enough)
+  and match that.
 - **Upstream adopted several `UPSTREAM:` fixes on its own:** the field-move Substitute check,
   `gLastUsedItem` for the resist-berry pop-up, the Substitute message for an untargeted battler, the
   Magic Bounce follow-up, the Z-Move category and the Custap pop-up. Each fork copy was dropped and
