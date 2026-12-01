@@ -59,7 +59,7 @@ SINGLE_BATTLE_TEST("BUFF_LEECH_SEED off: Re-seeding an already-seeded foe just f
         HP_BAR(opponent);
         HP_BAR(player);
         // Turn 2: re-seeding an already-seeded foe just fails (vanilla).
-        MESSAGE("The opposing Shellder avoided the attack!");
+        MESSAGE("But it failed!"); // upstream 1.18.0's message (HandleSetEffectLeechSeed)
     }
 }
 

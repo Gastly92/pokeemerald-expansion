@@ -13966,6 +13966,21 @@ bool32 IsInnateActive(enum BattlerId battler, enum Ability ability)
     return !CanBreakThroughInnate(battler, ability, hasAbilityShield);
 }
 
+// As IsInnateActive, but Mold Breaker never pierces it: the innate counterpart of upstream's
+// GetBattlerAbilityIgnoreMoldBreaker. For sites upstream reads that way, e.g. the immunity
+// cures in TryImmunityAbilityHealStatus, which run as soon as the holder is a move's target
+// even when the attacker has Mold Breaker (it already went through to inflict the status).
+bool32 IsInnateActiveIgnoreMoldBreaker(enum BattlerId battler, enum Ability ability)
+{
+    bool32 moldBreakerActive = gBattleStruct->moldBreakerActive;
+    bool32 active;
+
+    gBattleStruct->moldBreakerActive = FALSE;
+    active = IsInnateActive(battler, ability);
+    gBattleStruct->moldBreakerActive = moldBreakerActive;
+    return active;
+}
+
 // Innate abilities (FEATURE_INNATE_ABILITIES). The central "does this
 // battler have ability X?" trait predicate. TRUE if X is the battler's primary
 // (chosen) ability — resolved by GetBattlerAbility(), so all the usual

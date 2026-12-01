@@ -6176,7 +6176,7 @@ static bool32 IsNonVolatileStatusBlocked(enum BattlerId battlerDef, enum Ability
     if (battleScript != NULL)
     {
         // FORK: FEATURE_ANNOUNCE_STATUS_PREVENTION reads which ability (if any) blocked the status.
-        NoteNonVolatileStatusBlocker(battlerDef, abilityAffected ? abilityDef : ABILITY_NONE);
+        NoteNonVolatileStatusBlocker(gBattlerAbility, abilityAffected ? abilityDef : ABILITY_NONE); // upstream 1.18.0 names a side ability's holder in gBattlerAbility
         if (option == RUN_SCRIPT)
         {
             gBattleScripting.battler = gEffectBattler = battlerDef;
@@ -10467,11 +10467,11 @@ enum ImmunityHealStatusOutcome TryImmunityAbilityHealStatus(enum BattlerId battl
 
     // FORK: an innate Limber (chosen ability differs, so the switch above missed it) cures pre-existing
     // paralysis on switch-in exactly like the real ability. Overwrite the pop-up to show Limber since the
-    // cure script's pop-up reads the primary slot. IsInnateActive() supplies suppression parity (Mold
+    // cure script's pop-up reads the primary slot. IsInnateActiveIgnoreMoldBreaker() supplies suppression parity (Mold
     // Breaker / Gastro Acid / Neutralizing Gas). Reached only when the chosen ability isn't Limber.
     if (outcome == IMMUNITY_NO_EFFECT
      && (gBattleMons[battler].status1 & STATUS1_PARALYSIS)
-     && IsInnateActive(battler, ABILITY_LIMBER))
+     && IsInnateActiveIgnoreMoldBreaker(battler, ABILITY_LIMBER))
     {
         gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_CURED_PARALYSIS;
         outcome = IMMUNITY_STATUS_CLEARED;
@@ -10487,11 +10487,11 @@ enum ImmunityHealStatusOutcome TryImmunityAbilityHealStatus(enum BattlerId battl
     // script) and any non-switch-in immunity re-check where the driver doesn't run.
     if (outcome == IMMUNITY_NO_EFFECT
      && (gBattleMons[battler].status1 & (STATUS1_POISON | STATUS1_TOXIC_POISON | STATUS1_TOXIC_COUNTER))
-     && (IsInnateActive(battler, ABILITY_IMMUNITY) || IsInnateActive(battler, ABILITY_PASTEL_VEIL)))
+     && (IsInnateActiveIgnoreMoldBreaker(battler, ABILITY_IMMUNITY) || IsInnateActiveIgnoreMoldBreaker(battler, ABILITY_PASTEL_VEIL)))
     {
         gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_CURED_POISON;
         outcome = IMMUNITY_STATUS_CLEARED;
-        gBattleScripting.abilityPopupOverwrite = IsInnateActive(battler, ABILITY_IMMUNITY) ? ABILITY_IMMUNITY : ABILITY_PASTEL_VEIL;
+        gBattleScripting.abilityPopupOverwrite = IsInnateActiveIgnoreMoldBreaker(battler, ABILITY_IMMUNITY) ? ABILITY_IMMUNITY : ABILITY_PASTEL_VEIL;
     }
 
     // FORK: an innate Insomnia / Vital Spirit deliberately does NOT cure pre-existing sleep here (unlike
@@ -10503,8 +10503,8 @@ enum ImmunityHealStatusOutcome TryImmunityAbilityHealStatus(enum BattlerId battl
 
     // FORK: an innate Oblivious (chosen ability differs, so the switch above missed it) clears pre-existing
     // infatuation / Taunt on switch-in exactly like the real ability. Overwrite the pop-up to Oblivious since
-    // the cure script reads the primary slot. IsInnateActive() supplies suppression parity.
-    if (outcome == IMMUNITY_NO_EFFECT && IsInnateActive(battler, ABILITY_OBLIVIOUS))
+    // the cure script reads the primary slot. IsInnateActiveIgnoreMoldBreaker() supplies suppression parity.
+    if (outcome == IMMUNITY_NO_EFFECT && IsInnateActiveIgnoreMoldBreaker(battler, ABILITY_OBLIVIOUS))
     {
         if (gBattleMons[battler].volatiles.infatuation)
         {
@@ -10522,10 +10522,10 @@ enum ImmunityHealStatusOutcome TryImmunityAbilityHealStatus(enum BattlerId battl
 
     // FORK: an innate Own Tempo (chosen ability differs, so the switch above missed it) clears pre-existing
     // confusion on switch-in exactly like the real ability. Overwrite the pop-up to Own Tempo (primary-slot
-    // precedent). IsInnateActive() supplies suppression parity.
+    // precedent). IsInnateActiveIgnoreMoldBreaker() supplies suppression parity.
     if (outcome == IMMUNITY_NO_EFFECT
      && gBattleMons[battler].volatiles.confusionTimer > 0
-     && IsInnateActive(battler, ABILITY_OWN_TEMPO))
+     && IsInnateActiveIgnoreMoldBreaker(battler, ABILITY_OWN_TEMPO))
     {
         gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_CURED_CONFUSION;
         outcome = IMMUNITY_CONFUSION_CLEARED;
@@ -10539,12 +10539,12 @@ enum ImmunityHealStatusOutcome TryImmunityAbilityHealStatus(enum BattlerId battl
     // precedent).
     if (outcome == IMMUNITY_NO_EFFECT
      && (gBattleMons[battler].status1 & STATUS1_BURN)
-     && (IsInnateActive(battler, ABILITY_WATER_VEIL) || IsInnateActive(battler, ABILITY_WATER_BUBBLE) || IsInnateActive(battler, ABILITY_THERMAL_EXCHANGE)))
+     && (IsInnateActiveIgnoreMoldBreaker(battler, ABILITY_WATER_VEIL) || IsInnateActiveIgnoreMoldBreaker(battler, ABILITY_WATER_BUBBLE) || IsInnateActiveIgnoreMoldBreaker(battler, ABILITY_THERMAL_EXCHANGE)))
     {
         gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_CURED_BURN;
         outcome = IMMUNITY_STATUS_CLEARED;
-        gBattleScripting.abilityPopupOverwrite = IsInnateActive(battler, ABILITY_WATER_VEIL) ? ABILITY_WATER_VEIL
-                                               : IsInnateActive(battler, ABILITY_WATER_BUBBLE) ? ABILITY_WATER_BUBBLE
+        gBattleScripting.abilityPopupOverwrite = IsInnateActiveIgnoreMoldBreaker(battler, ABILITY_WATER_VEIL) ? ABILITY_WATER_VEIL
+                                               : IsInnateActiveIgnoreMoldBreaker(battler, ABILITY_WATER_BUBBLE) ? ABILITY_WATER_BUBBLE
                                                : ABILITY_THERMAL_EXCHANGE;
     }
 
@@ -10552,7 +10552,7 @@ enum ImmunityHealStatusOutcome TryImmunityAbilityHealStatus(enum BattlerId battl
     // freeze / frostbite on switch-in exactly like the real ability. Overwrite the pop-up to Magma Armor.
     if (outcome == IMMUNITY_NO_EFFECT
      && (gBattleMons[battler].status1 & (STATUS1_FREEZE | STATUS1_FROSTBITE))
-     && IsInnateActive(battler, ABILITY_MAGMA_ARMOR))
+     && IsInnateActiveIgnoreMoldBreaker(battler, ABILITY_MAGMA_ARMOR))
     {
         gBattleCommunication[MULTISTRING_CHOOSER] = (gBattleMons[battler].status1 & STATUS1_FREEZE) ? B_MSG_CURED_FREEZE : B_MSG_CURED_FROSTBITE;
         outcome = IMMUNITY_STATUS_CLEARED;

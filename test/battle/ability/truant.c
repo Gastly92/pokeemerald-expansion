@@ -84,6 +84,7 @@ SINGLE_BATTLE_TEST("A thawing move does not thaw its user on a Truant loafing tu
     GIVEN {
         WITH_CONFIG(B_TRUANT, GEN_5);
         ASSUME(MoveThawsUser(MOVE_FLAME_WHEEL));
+        ASSUME(MoveHasAdditionalEffect(MOVE_ICE_BEAM, MOVE_EFFECT_FREEZE)); // FORK: skips under B_USE_FROSTBITE, like upstream's other freeze tests
         PLAYER(SPECIES_SLAKING) { Ability(ABILITY_TRUANT); Speed(2); }
         OPPONENT(SPECIES_WOBBUFFET) { Speed(1); }
     } WHEN {

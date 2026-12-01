@@ -2035,7 +2035,10 @@ wired beside the Oblivious/Scrappy innate detection in `IsIntimidateBlocked`
 (`TryImmunityAbilityHealStatus`), exactly like the real ability: Water Veil/Water Bubble cure burn,
 Magma Armor cures freeze/frostbite, Own Tempo cures confusion (reachable only when a Mold Breaker
 move pierced the innate first — confusion is a volatile cleared on switch-out otherwise). The pop-up/
-record overwrite shows the innate, not the chosen ability.
+record overwrite shows the innate, not the chosen ability. Like upstream's real-ability cure
+(`GetBattlerAbilityIgnoreMoldBreaker`), the innate cure ignores Mold Breaker
+(`IsInnateActiveIgnoreMoldBreaker`): a status a Mold Breaker move forced through is cured at that
+move's end, as for the real ability.
 
 **Suppression parity** holds via `IsInnateActive()` (Gastro Acid / Neutralizing Gas / not-on-field);
 Magma Armor / Water Veil / Own Tempo / Inner Focus / Leaf Guard / Overcoat are all breakable, so an
@@ -2334,7 +2337,8 @@ takes effect on its side. All three `canon only so far` (no flavor picks).
   the innate when the chosen ability differs), plus the matching **switch-in burn cure** folded into the Water
   Veil/Water Bubble block in `TryImmunityAbilityHealStatus`. The burn-immunity AI (`CanBeBurned` and its callers)
   is innate-aware for free through `CanSetNonVolatileStatus`. Thermal Exchange is `breakable`, so Mold Breaker
-  pierces the innate exactly like the real ability (then the cure runs once Mold Breaker is no longer active).
+  pierces the innate exactly like the real ability (then the cure clears the burn at that move's end, as it does
+  for the real ability).
 - **Wind Power's Tailwind trigger** is a second effect site (`BS_TryWindRiderPower`, `src/battle_script_commands.c`):
   the `default` case credits an innate Wind Power via `IsInnateActive()` (placed in `default` so it can't
   double-fire beside the chosen Wind Power / Wind Rider cases), reusing `BattleScript_WindPowerActivates`.

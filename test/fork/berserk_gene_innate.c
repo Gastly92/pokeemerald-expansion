@@ -19,7 +19,7 @@ SINGLE_BATTLE_TEST("Berserk Gene: an innate Own Tempo blocks the confusion but k
     } WHEN {
         TURN { MOVE(player, MOVE_CELEBRATE); }
     } SCENE {
-        MESSAGE("The Berserk Gene sharply boosted Mudsdale's Attack!");
+        MESSAGE("Mudsdale's Attack rose sharply!");
         NOT MESSAGE("Mudsdale became confused!");
     } THEN {
         EXPECT_EQ(player->statStages[STAT_ATK], DEFAULT_STAT_STAGE + 2);
@@ -38,7 +38,7 @@ SINGLE_BATTLE_TEST("Berserk Gene: without innates the same holder is confused (c
     } WHEN {
         TURN { MOVE(player, MOVE_CELEBRATE); }
     } SCENE {
-        MESSAGE("The Berserk Gene sharply boosted Mudsdale's Attack!");
+        MESSAGE("Mudsdale's Attack rose sharply!");
         MESSAGE("Mudsdale became confused!");
     } THEN {
         EXPECT_EQ(player->statStages[STAT_ATK], DEFAULT_STAT_STAGE + 2);

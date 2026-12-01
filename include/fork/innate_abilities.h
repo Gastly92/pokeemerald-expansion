@@ -432,6 +432,7 @@ enum Ability GetBattlerEscapePreventionAbility(enum BattlerId battler, enum Batt
 // effect sites that must not credit (or leak) the chosen slot, e.g. GetBattleMovePriority's
 // innate Prankster check. No-op (FALSE) when the feature flag is off. See src/battle_util.c.
 bool32 IsInnateActive(enum BattlerId battler, enum Ability ability);
+bool32 IsInnateActiveIgnoreMoldBreaker(enum BattlerId battler, enum Ability ability);
 // FEATURE_INNATE_ABILITIES. "Does this battler have ability X?" trait
 // predicate: TRUE for the primary (chosen) ability or an active innate. Use this
 // for trait checks; keep GetBattlerAbility() for identity/copy/swap/display.

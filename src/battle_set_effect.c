@@ -1041,6 +1041,11 @@ static void HandleSetEffectLeechSeed(struct BattleCalcValues *cv, struct SetEffe
         }
         else if (!cv->onlyChecking)
         {
+            // SetMoveEffect points gBattleScripting.battler at the attacker and gEffectBattler at
+            // the victim; the drain message names B_SCR (the victim) and the Liquid Ooze one
+            // B_EFF (the seeder), as in the end-turn drain.
+            gBattleScripting.battler = victim;
+            gEffectBattler = seeder;
             gBattleScripting.animArg1 = seeder;
             gBattleScripting.animArg2 = victim;
             switch (SetUpLeechSeedDrain(victim, seeder))
@@ -3213,9 +3218,16 @@ static void HandleSetEffectPsychoShift(struct BattleCalcValues *cv, struct SetEf
     if (shouldFail)
     {
         if (triggerSleepClause)
+        {
             SetEffectFail(BattleScript_SleepClausePrevents, cv->isStatusMove);
+        }
         else
+        {
             SetEffectFail(BattleScript_ButItFailedRet, cv->isStatusMove);
+            // FORK: FEATURE_ANNOUNCE_ABILITY_FAILURES -- the blocking ability's pop-up before "But it failed!".
+            if (!cv->onlyChecking && cv->isStatusMove && !(effectStatus & STATUS1_ANY) && (attackerStatus & STATUS1_ANY))
+                TryAnnouncePsychoShiftBlocker();
+        }
     }
     else if (!cv->onlyChecking)
     {
@@ -4044,9 +4056,12 @@ static void HandleSetEffectCorrosiveGas(struct BattleCalcValues *cv, struct SetE
         PrepareStringBattleWithWait(STRINGID_NOEFFECTONTARGET, se->effectBattler);
         BattleScriptPushAndSet(se->script, BattleScript_WaitMessage);
     }
-    else if (cv->abilities[se->effectBattler] == ABILITY_STICKY_HOLD)
+    else if (cv->abilities[se->effectBattler] == ABILITY_STICKY_HOLD
+          || IsInnateActive(se->effectBattler, ABILITY_STICKY_HOLD)) // FORK: innate-aware Sticky Hold (FEATURE_INNATE_ABILITIES)
     {
         if (cv->onlyChecking) return;
+        if (cv->abilities[se->effectBattler] != ABILITY_STICKY_HOLD)
+            gBattleScripting.abilityPopupOverwrite = ABILITY_STICKY_HOLD; // FORK: pop-up shows the innate
 
         gLastUsedAbility = ABILITY_STICKY_HOLD;
         gBattlerAbility = se->effectBattler;
@@ -4127,6 +4142,18 @@ static void HandleSetEffectTaunt(struct BattleCalcValues *cv, struct SetEffect *
         if (!cv->onlyChecking)
         {
             gBattlerAbility = aromaVeilBattler;
+            BattleScriptPushAndSet(se->script, BattleScript_AromaVeilProtectsRet);
+        }
+    }
+    // FORK: an innate Aroma Veil on the side blocks Taunt too (Batch U); the pop-up reads the primary slot.
+    else if ((aromaVeilBattler = IsInnateOnSide(se->effectBattler, ABILITY_AROMA_VEIL)))
+    {
+        se->effectFailed = TRUE;
+        if (!cv->onlyChecking)
+        {
+            gBattlerAbility = aromaVeilBattler - 1;
+            gLastUsedAbility = ABILITY_AROMA_VEIL;
+            gBattleScripting.abilityPopupOverwrite = ABILITY_AROMA_VEIL;
             BattleScriptPushAndSet(se->script, BattleScript_AromaVeilProtectsRet);
         }
     }

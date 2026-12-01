@@ -94,8 +94,8 @@ DOUBLE_BATTLE_TEST("DETERMINISTIC_ADDITIONAL_EFFECTS: G-Max Replenish always rec
     // Since upstream 1.18.0 the berry recovery is an ordinary 50% additional effect
     // (MOVE_EFFECT_RECYCLE, self + onSide), so it goes through RollAdditionalEffectChance:
     // G-Max Replenish is Normal-type and only Snorlax can use it, so the STAB gate always
-    // lands it. The stock coin flip is covered by test/battle/gimmick/dynamax.c.
-    PASSES_RANDOMLY(2, 2, RNG_SECONDARY_EFFECT);
+    // lands it, with no RNG call at all (so no PASSES_RANDOMLY). The stock coin flip is
+    // covered by test/battle/gimmick/dynamax.c.
     GIVEN {
         ASSUME(MoveHasAdditionalEffectSelf(MOVE_G_MAX_REPLENISH, MOVE_EFFECT_RECYCLE));
         ASSUME(GetItemHoldEffect(ITEM_APICOT_BERRY) == HOLD_EFFECT_SP_DEFENSE_UP);
@@ -109,8 +109,8 @@ DOUBLE_BATTLE_TEST("DETERMINISTIC_ADDITIONAL_EFFECTS: G-Max Replenish always rec
         TURN { MOVE(playerLeft, MOVE_SCRATCH, target: opponentLeft, gimmick: GIMMICK_DYNAMAX); }
     } SCENE {
         // turn 1
-        MESSAGE("The Apicot Berry boosted Snorlax's Sp. Def!");
-        MESSAGE("The Apicot Berry boosted Munchlax's Sp. Def!");
+        MESSAGE("Snorlax's Sp. Def rose!");
+        MESSAGE("Munchlax's Sp. Def rose!");
         // turn 2
         MESSAGE("Snorlax used G-Max Replenish!");
         ANIMATION(ANIM_TYPE_MOVE, MOVE_G_MAX_REPLENISH, playerLeft);
