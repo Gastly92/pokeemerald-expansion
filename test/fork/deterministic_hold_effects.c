@@ -788,7 +788,7 @@ SINGLE_BATTLE_TEST("DETERMINISTIC_HOLD_EFFECTS: Starf Berry raises the holder's 
     } WHEN {
         TURN { MOVE(opponent, MOVE_SCRATCH); }
     } SCENE {
-        MESSAGE("The Starf Berry sharply boosted Wobbuffet's Speed!");
+        MESSAGE("Wobbuffet's Speed rose sharply!");
     } THEN {
         EXPECT_EQ(player->item, ITEM_NONE);
         EXPECT_LE(player->hp * 4, player->maxHP);

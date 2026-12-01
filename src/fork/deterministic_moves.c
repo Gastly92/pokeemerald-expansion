@@ -57,7 +57,7 @@ bool32 DeterministicAdditionalEffectApplies(enum Type moveType, bool32 isSuperEf
 // effect — Iron Head only flinches on a super effective hit, Stomp only from a Normal
 // user), and DETERMINISTIC_FLINCH then adds the anti-lock cap on top (a foe flinched last
 // turn can't be flinched again), so a gated flinch still can't stunlock.
-bool32 TryTriggerAdditionalEffect(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Move move, const struct AdditionalEffect *additionalEffect, u32 percentChance, u32 rngElement)
+bool32 RollAdditionalEffectChance(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Move move, const struct AdditionalEffect *additionalEffect, u32 percentChance, u32 rngElement)
 {
     // Guaranteed effects (>= 100%) always land; the deterministic flags only
     // replace genuinely chance-based rolls.
@@ -709,4 +709,16 @@ bool32 AI_DeterministicProtectWillFail(enum BattlerId battler, enum Move move)
         return FALSE;
 
     return AI_IsProtectStreakActive(battler);
+}
+
+// DETERMINISTIC_CRITICAL_HITS: the crit-stage boost Focus Energy (+2) or Dragon Cheer (+1, or +2 for a
+// Dragon-type ally) sets can never reach 1/1 on its own, so both moves also arm a one-shot guaranteed
+// crit on the affected battler's next attack by reusing Laser Focus's timer (which clears itself). The
+// stage boost still applies for later-turn crit-stacking. Called from upstream's Focus Energy / Dragon
+// Cheer set-effect handlers (src/battle_set_effect.c) only on success: both fail if a boost is already
+// up, so a failed re-use doesn't re-arm. See CalcCritChanceStage.
+void ArmDeterministicCritAfterPumping(enum BattlerId battler)
+{
+    if (GetConfig(DETERMINISTIC_CRITICAL_HITS))
+        gBattleMons[battler].volatiles.laserFocusTimer = B_LASER_FOCUS_TIMER;
 }

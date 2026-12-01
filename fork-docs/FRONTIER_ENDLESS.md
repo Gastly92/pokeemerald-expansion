@@ -69,13 +69,14 @@ These already exist and are facility-agnostic; a conversion *extends* them:
   cycle), unlike the Salon Maiden's 9-frame walk sheet. Cosmetic, sprite-art
   limitation (~6 new authored frames per leader, ×8); see the boss gfx hook in
   `src/frontier_util.c` (`SetBattleFacilityTrainerGfxId`).
-- **Opponent party builder** — `FillTrainerParty()` (`src/battle_frontier.c`)
-  already has a `useExtendedRoster = (VarGet(VAR_FRONTIER_FACILITY) == FRONTIER_FACILITY_TOWER)`
-  branch. Facilities that build opponents through `FillTrainerParty`
-  (Tower/Dome/Palace/Arena/Pyramid — everything except the Factory, which has its
-  own builder) just **add their facility to that condition**.
+- **Opponent party builder** — `TryForkPickFacilityMons()` (`src/fork/frontier_facility_draft.c`),
+  called first in upstream's `PickRandomFacilityMons`, already routes Tower opponents to the
+  competitive draft. Facilities that pick through `PickRandomFacilityMons`
+  (Tower/Palace/Arena/Pyramid; the Dome picks its own) just **add their facility to that
+  condition**. The roster switch stays inside that draft: multi-battle partners are saved as
+  indices into upstream's list (`battle_partner.c`).
 - **6v6 party picker** — already supports 6 (`sFrontierPartyOrderDescIds[]` +
-  `gText_Fifth_PM`/`gText_Sixth_PM`, `src/party_menu.c`). Nothing to do per
+  upstream's `gText_Fifth` + the fork's `gText_Sixth_PM`, `src/party_menu.c`). Nothing to do per
   facility except the "select N Pokémon" lobby text.
 
 ## Step-by-step checklist
@@ -182,7 +183,7 @@ rest. It covers Singles and Doubles, with the player's own party.
 
 There is **no scaling** at all: opponents' mons are drawn uniformly from the
 competitive roster via the shared `GetRandomFrontierExtendedMonIdForSlot()` wired into
-`FillTrainerParty`, always at max IVs. The vanilla per-trainer themed `monSet` and
+the fork's draft hook (`TryForkPickFacilityMons`), always at max IVs. The vanilla per-trainer themed `monSet` and
 high-tier gate are bypassed for the Tower only.
 
 ### Rest and resume
@@ -195,7 +196,7 @@ own-party" above).
 
 ### General opponents
 
-`FillTrainerParty` drafts general opponents from the competitive roster under the shared
+The fork's draft hook drafts general opponents from the competitive roster under the shared
 gimmick-item rule from `frontier_draft.c` (at most one Mega Stone and one Z-Crystal).
 There is no guaranteed Mega Stone holder: under `FEATURE_FREE_GIMMICKS` Mega Evolution
 needs no stone and the roster carries none. General Tower opponents use **every** gimmick
@@ -274,7 +275,7 @@ milestone slot but branches to the Head's own intro first. Hook:
 test `test/fork/factory_tough_match_warning.c`.
 
 After beating the Factory Head, the swap offers the Head's own team (legendary and
-mythical included), like any other opponent's. `FillFactoryBrainParty` writes its picks
+mythical included), like any other opponent's. `TryForkDraftFactoryBrainParty` (`src/fork/frontier_facility_draft.c`) writes its picks
 into `gFrontierTempParty`, which `factory_setopponentmons` copies into the swap pool;
 test in `test/fork/frontier_draft.c`.
 

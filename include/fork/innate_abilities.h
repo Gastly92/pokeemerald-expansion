@@ -108,7 +108,7 @@
 //   attacker-side on-hit driver, ABILITYEFFECT_MOVE_END_FOES_FAINTED); Berserk raises Sp. Atk +1 when an attack
 //   drops the holder's HP to 1/2 or less (a small NEW on-damage driver hooked at MOVEEND_COLOR_CHANGE_INNATE,
 //   delegating to ABILITYEFFECT_COLOR_CHANGE); Soul-Heart raises Sp. Atk +1 whenever any Pokémon faints (made
-//   innate-aware at the BS_TryActivateSoulheart native command). Pop-up overwritten to the innate; Moxie's two
+//   innate-aware at the ABILITYEFFECT_ON_FAINT native command). Pop-up overwritten to the innate; Moxie's two
 //   AI reads are innate-aware, Berserk/Soul-Heart need none. Completes Batch M),
 //   BATTERY / POWER_SPOT / TELEPATHY / AROMA_VEIL / FLOWER_VEIL (ally-support, Batch U — all 1:1 clean-upside
 //   copies; canon users plus Aroma Veil's one Venusaur-line flavor pick: Battery / Power Spot boost an ally's
@@ -306,7 +306,7 @@
 //   (src/fork/deterministic_moves.c). A 1:1 copy, guarded against a chosen Victory Star so it never
 //   applies twice. No AI wiring needed. Carrier: Victini only (its sole canon user).
 //   TOXIC_CHAIN: NOT a pure boon, wired as-is for its canon carriers (the Loyal Three) by maintainer
-//   decision. SetToxicChainPriority (src/battle_script_commands.c) is innate-aware; the bad poison is
+//   decision. MoveEndQueueDancerToxicChain (src/battle_move_resolution.c) is innate-aware; the bad poison is
 //   applied by TryInnateToxicChain from the ABILITYEFFECT_MOVE_END_ATTACKER case in src/battle_util.c.
 //   AI credits it in AI_DeterministicAbilityGuaranteesStatus.
 //
@@ -363,7 +363,7 @@ bool32 TryActivateInnateEndTurnEffects(enum BattlerId battler, u32 *index);
 
 // on-hit innate driver. Fires `battler`'s active, scripted on-hit innates — the
 // contact-reaction class: Rough Skin / Iron Barbs (chip a contact attacker) and Gooey /
-// Tangling Hair (drop a contact attacker's Speed). Hooked from MOVEEND_ABILITIES_INNATE in
+// Tangling Hair (drop a contact attacker's Speed). Hooked from DAMAGED_EFFECTS_BLOCK_TARGET_ABILITY_INNATE in
 // the move-end loop (src/battle_move_resolution.c), right after the chosen-ability contact
 // block. `battler` is the holder that was hit (gBattlerTarget); `move` is the move that hit it.
 // Re-entrant: *index is the per-battler resume cursor into the innate list — fires one effect
@@ -381,7 +381,7 @@ bool32 TryActivateInnateOnHitEffects(enum BattlerId battler, u32 *index, enum Mo
 // call and returning TRUE, or FALSE once the list is exhausted. Delegates to the upstream
 // ABILITYEFFECT_MOVE_END_FOES_FAINTED case so the steal / script / pop-up match the real ability.
 bool32 TryActivateInnateOnHitAttackerEffects(enum BattlerId battler, u32 *index, enum Move move);
-bool32 TryInnateToxicChain(enum BattlerId battler);
+bool32 TryInnateToxicChain(enum BattlerId battlerDef);
 
 // on-damage innate driver. Fires `battler`'s active, scripted on-damage innates — today only
 // Berserk (raises Sp. Atk +1 when an attack drops the holder's HP to 1/2 or less). Hooked from
@@ -432,6 +432,7 @@ enum Ability GetBattlerEscapePreventionAbility(enum BattlerId battler, enum Batt
 // effect sites that must not credit (or leak) the chosen slot, e.g. GetBattleMovePriority's
 // innate Prankster check. No-op (FALSE) when the feature flag is off. See src/battle_util.c.
 bool32 IsInnateActive(enum BattlerId battler, enum Ability ability);
+bool32 IsInnateActiveIgnoreMoldBreaker(enum BattlerId battler, enum Ability ability);
 // FEATURE_INNATE_ABILITIES. "Does this battler have ability X?" trait
 // predicate: TRUE for the primary (chosen) ability or an active innate. Use this
 // for trait checks; keep GetBattlerAbility() for identity/copy/swap/display.
@@ -463,7 +464,7 @@ static inline s32 InnateUnawareBoonStage(enum BattlerId battler, s32 stage)
 }
 
 // MOVEEND innate handlers and AI innate reads (see the matching .c).
-enum MoveEndResult MoveEndAbilitiesInnate(struct BattleCalcValues *cv);
+bool32 MoveEndDamagedEffectsInnate(enum BattlerId battlerDef, enum Move move);
 enum MoveEndResult MoveEndAbilityEffectFoesFaintedInnate(struct BattleCalcValues *cv);
 enum MoveEndResult MoveEndColorChangeInnate(struct BattleCalcValues *cv);
 void RedirectSheerForceSkipToInnates(void);

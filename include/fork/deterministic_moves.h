@@ -38,13 +38,13 @@ static inline s32 ParalysisPriorityTax(enum BattlerId battler, enum Ability abil
 
 // DETERMINISTIC_ADDITIONAL_EFFECTS: given a move's (dynamic) type and the pre-computed
 // facts about this hit, decide whether its chance-based additional effect lands. Shared
-// by the engine (TryTriggerAdditionalEffect) and the AI's prediction.
+// by the engine (RollAdditionalEffectChance) and the AI's prediction.
 bool32 DeterministicAdditionalEffectApplies(enum Type moveType, bool32 isSuperEffective, bool32 isStab);
 
 // DETERMINISTIC_ADDITIONAL_EFFECTS / DETERMINISTIC_FLINCH: resolves whether a move's
 // chance-based additional effect (percentChance > 0) triggers this hit, replacing the
 // stock RNG roll with the deterministic gate when the flag is on.
-bool32 TryTriggerAdditionalEffect(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Move move, const struct AdditionalEffect *additionalEffect, u32 percentChance, u32 rngElement);
+bool32 RollAdditionalEffectChance(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Move move, const struct AdditionalEffect *additionalEffect, u32 percentChance, u32 rngElement);
 
 // DETERMINISTIC_HOLD_EFFECTS: TRUE when the battler's crit item (Scope Lens / Razor Claw,
 // Lucky Punch on Chansey, Leek on Farfetch'd) guarantees its next landed attack a crit, as
@@ -104,5 +104,8 @@ bool32 AI_IsProtectStreakActive(enum BattlerId battler);
 // DETERMINISTIC_MOVE_RESULTS: TRUE when `move` is a Protect-family move or Endure that
 // the engine will fail because it continues a consecutive-use streak.
 bool32 AI_DeterministicProtectWillFail(enum BattlerId battler, enum Move move);
+
+// DETERMINISTIC_CRITICAL_HITS: Focus Energy / Dragon Cheer just set a crit boost on `battler`.
+void ArmDeterministicCritAfterPumping(enum BattlerId battler);
 
 #endif // GUARD_FORK_DETERMINISTIC_MOVES_H

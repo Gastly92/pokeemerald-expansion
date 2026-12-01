@@ -13541,12 +13541,12 @@ static bool32 IsActiveOnHitInnate(enum Ability ability)
 }
 
 // on-hit innate driver (FEATURE_INNATE_ABILITIES). Fires the holder's active, scripted
-// on-hit innates (contact reactions), hooked from the MOVEEND_ABILITIES_INNATE step of the
+// on-hit innates (contact reactions), hooked from the DAMAGED_EFFECTS_BLOCK_TARGET_ABILITY_INNATE step of the
 // move-end loop (src/battle_move_resolution.c) right after the chosen-ability contact block.
 //
 // RE-ENTRANT, exactly like the end-turn driver: a battle script fires one at a time, so this
 // resumes from a per-battler cursor. *index is the next innate-list slot to consider; the
-// move-end loop holds the MOVEEND_ABILITIES_INNATE step (keeping the cursor) while this returns
+// move-end loop holds the DAMAGED_EFFECTS_BLOCK_TARGET_ABILITY_INNATE step (keeping the cursor) while this returns
 // TRUE, and only advances once it returns FALSE (list exhausted), then resets the cursor. Each
 // fired effect leaves *index past it, so a battler with several on-hit innates fires them across
 // successive passes of the loop. Returns TRUE if an effect fired this call.
@@ -13642,25 +13642,27 @@ bool32 TryActivateInnateOnHitAttackerEffects(enum BattlerId battler, u32 *index,
 
 // Innate Toxic Chain's badly-poison, called from the ABILITYEFFECT_MOVE_END_ATTACKER case in
 // src/battle_util.c when the attacker's chosen ability is not Toxic Chain. The trigger roll is upstream's
-// SetToxicChainPriority (innate-aware), which sets gBattleStruct->toxicChainPriority when the hit can
+// MoveEndQueueDancerToxicChain (innate-aware), which sets the target's battlerState.toxicChainActivates when the hit can
 // poison; this mirrors the chosen ABILITY_TOXIC_CHAIN case that consumes it, with the pop-up and record
 // overwritten to the innate. A 1:1 copy of the real ability, NOT a pure boon: under DETERMINISTIC_ABILITIES
 // it badly poisons on every damaging hit, which can feed a foe's Guts / Poison Heal or take the status slot
 // the holder's own status move wanted. Wired as-is by maintainer decision for its canon carriers only (see
 // fork-docs/INNATE_ABILITIES.md, ABILITY_TOXIC_CHAIN).
-bool32 TryInnateToxicChain(enum BattlerId battler)
+bool32 TryInnateToxicChain(enum BattlerId battlerDef)
 {
-    if (!gBattleStruct->toxicChainPriority || !IsInnateActive(battler, ABILITY_TOXIC_CHAIN))
+    // Upstream 1.18.0 flags the poisoning on the target (battlerState[target].toxicChainActivates) and
+    // hands this ABILITYEFFECT_MOVE_END_ATTACKER step the defender; the innate belongs to the attacker.
+    if (!gBattleStruct->battlerState[battlerDef].toxicChainActivates || !IsInnateActive(gBattlerAttacker, ABILITY_TOXIC_CHAIN))
         return FALSE;
 
-    gBattleStruct->toxicChainPriority = FALSE;
-    if (IsMoveEffectBlockedByTarget(GetBattlerAbility(gBattlerTarget)))
+    gBattleStruct->battlerState[battlerDef].toxicChainActivates = FALSE;
+    if (IsMoveEffectBlockedByTarget(GetBattlerAbility(battlerDef)))
         return FALSE;
 
     gLastUsedAbility = ABILITY_TOXIC_CHAIN;
     gBattleScripting.abilityPopupOverwrite = ABILITY_TOXIC_CHAIN; // CreateAbilityPopUp reads the chosen slot
-    gEffectBattler = gBattlerTarget;
-    gBattleScripting.battler = battler;
+    gEffectBattler = battlerDef;
+    gBattleScripting.battler = gBattlerAttacker;
     gBattleScripting.moveEffect = MOVE_EFFECT_TOXIC;
     PREPARE_ABILITY_BUFFER(gBattleTextBuff1, gLastUsedAbility);
     BattleScriptCall(BattleScript_AbilityStatusEffect);
@@ -13964,6 +13966,21 @@ bool32 IsInnateActive(enum BattlerId battler, enum Ability ability)
     return !CanBreakThroughInnate(battler, ability, hasAbilityShield);
 }
 
+// As IsInnateActive, but Mold Breaker never pierces it: the innate counterpart of upstream's
+// GetBattlerAbilityIgnoreMoldBreaker. For sites upstream reads that way, e.g. the immunity
+// cures in TryImmunityAbilityHealStatus, which run as soon as the holder is a move's target
+// even when the attacker has Mold Breaker (it already went through to inflict the status).
+bool32 IsInnateActiveIgnoreMoldBreaker(enum BattlerId battler, enum Ability ability)
+{
+    bool32 moldBreakerActive = gBattleStruct->moldBreakerActive;
+    bool32 active;
+
+    gBattleStruct->moldBreakerActive = FALSE;
+    active = IsInnateActive(battler, ability);
+    gBattleStruct->moldBreakerActive = moldBreakerActive;
+    return active;
+}
+
 // Innate abilities (FEATURE_INNATE_ABILITIES). The central "does this
 // battler have ability X?" trait predicate. TRUE if X is the battler's primary
 // (chosen) ability — resolved by GetBattlerAbility(), so all the usual
@@ -14010,35 +14027,36 @@ bool32 IsAbilityOrInnateAndRecord(enum BattlerId battler, enum Ability battlerAb
 // These were `static` in those files; they are external now so the hook points can still
 // reach them, which is the one real cost of moving a helper out.
 
-// Fire the target's active on-hit innates (contact reactions: Rough Skin / Iron Barbs /
-// Gooey / Tangling Hair) right after the chosen-ability contact block. Re-entrant, mirroring the
-// end-turn innate hook (HandleEndTurnThirdEventBlock): fire one innate per pass, resuming from a
-// per-battler cursor; hold this state (keeping the cursor) while effects keep firing, and only
-// advance once the list is exhausted, then reset the cursor.
-enum MoveEndResult MoveEndAbilitiesInnate(struct BattleCalcValues *cv)
+// Fire one damaged target's active on-hit innates (contact reactions: Rough Skin / Iron Barbs /
+// Gooey / Tangling Hair / ...) right after its chosen-ability on-hit step. Called from upstream's
+// MoveEndDamagedEffectsBlock (DAMAGED_EFFECTS_BLOCK_TARGET_ABILITY_INNATE), once per damaged target,
+// so spread moves reach every target. Re-entrant: fire one innate per pass and return TRUE, keeping
+// the per-battler cursor, so the caller holds its sub-state; return FALSE (cursor reset) once the
+// list is exhausted, so the caller advances.
+bool32 MoveEndDamagedEffectsInnate(enum BattlerId battlerDef, enum Move move)
 {
-    enum MoveEndResult result = MOVEEND_RESULT_CONTINUE;
     u32 innateIndex = gBattleStruct->eventState.moveEndInnateIndex;
 
-    if (TryActivateInnateOnHitEffects(cv->battlerDef, &innateIndex, cv->move))
+    if (TryActivateInnateOnHitEffects(battlerDef, &innateIndex, move))
     {
         gBattleStruct->eventState.moveEndInnateIndex = innateIndex;
-        result = MOVEEND_RESULT_RUN_SCRIPT; // hold this state (don't advance moveendState)
+        return TRUE;
     }
-    else
-    {
-        gBattleStruct->eventState.moveEndInnateIndex = 0;
-        gBattleScripting.moveendState++;
-    }
-
-    return result;
+    gBattleStruct->eventState.moveEndInnateIndex = 0;
+    return FALSE;
 }
 
 // Fire the attacker's active attacker-side on-hit innates (Magician steals a held item off a
 // target it damaged) right after the chosen-ability MOVEEND_ABILITY_EFFECT_FOES_FAINTED block. Re-entrant,
 // mirroring MoveEndAbilitiesInnate: fire one innate per pass, resuming from the per-battler cursor (which
-// the defender-side MOVEEND_ABILITIES_INNATE step, running earlier in this same move, already reset to 0);
+// the defender-side DAMAGED_EFFECTS_BLOCK_TARGET_ABILITY_INNATE step, running earlier in this same move, already reset to 0);
 // hold this state while effects keep firing and only advance once the list is exhausted, then reset.
+// The state upstream's MoveEndSheerForce jumps to; mirrors its B_SHEER_FORCE_TIMING choice (1.18.0).
+static u32 GetSheerForceSkipTarget(void)
+{
+    return GetConfig(B_SHEER_FORCE_TIMING) >= GEN_CHAMPIONS ? MOVEEND_CARD_BUTTON : MOVEEND_ITEMS_EFFECTS_ALL;
+}
+
 enum MoveEndResult MoveEndAbilityEffectFoesFaintedInnate(struct BattleCalcValues *cv)
 {
     enum MoveEndResult result = MOVEEND_RESULT_CONTINUE;
@@ -14053,7 +14071,7 @@ enum MoveEndResult MoveEndAbilityEffectFoesFaintedInnate(struct BattleCalcValues
     {
         gBattleStruct->eventState.moveEndInnateIndex = 0;
         if (IsSheerForceAffected(cv->move, cv->abilities[cv->battlerAtk]))
-            gBattleScripting.moveendState = MOVEEND_ITEMS_EFFECTS_ALL; // resume the Sheer Force skip (see RedirectSheerForceSkipToInnates)
+            gBattleScripting.moveendState = GetSheerForceSkipTarget(); // resume the Sheer Force skip (see RedirectSheerForceSkipToInnates)
         else
             gBattleScripting.moveendState++;
     }
@@ -14073,7 +14091,7 @@ enum MoveEndResult MoveEndAbilityEffectFoesFaintedInnate(struct BattleCalcValues
 // "innate Magician does not steal after a Sheer Force boosted move".
 void RedirectSheerForceSkipToInnates(void)
 {
-    if (gBattleScripting.moveendState == MOVEEND_ITEMS_EFFECTS_ALL)
+    if (gBattleScripting.moveendState == GetSheerForceSkipTarget())
         gBattleScripting.moveendState = MOVEEND_ABILITY_EFFECT_FOES_FAINTED_INNATE;
 }
 

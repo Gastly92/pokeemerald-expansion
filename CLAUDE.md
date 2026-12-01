@@ -404,6 +404,65 @@ Two from the Nov 2026 sync to upstream #11115 (26 commits, 4 conflicted files):
   `ASSUMPTIONS_FAILED` alone does not fail the run. Upstream freeze tests skip that way because
   `B_USE_FROSTBITE` is on.
 
+From the Dec 2026 sync to upstream 1.18.0 (187 commits; upstream merged `upcoming` into `master`;
+32 conflicted files, ~150 markers). A release sync is a different job from a bugfix sync: most of
+the work was re-hooking fork features onto code upstream rewrote, not resolving markers.
+
+- **Git's 3-way alignment can be wrong, and `patch` can be wrong in a different way.** In
+  `battle_move_resolution.c` git paired upstream's new Strength Sap block against the fork's Dancer
+  line and spliced one function's header onto another's body, all inside "clean" context. The
+  fork-delta recipe fixed that, but `patch --fuzz=0` has its own trap: a hunk whose context occurs
+  twice applies at an *offset*, into the wrong function (`TryAnnounceStatusImmunity` landed in the
+  Flinch handler). After any fork-delta apply, list each `FORK:` line with its enclosing function
+  in ours and in the result and diff the two; every difference must be one you made on purpose.
+- **A new upstream symbol can take the name of a fork one.** Upstream added a `static
+  TryTriggerAdditionalEffect` in `battle_move_resolution.c`; the fork already exported a function of
+  that name from `src/fork/deterministic_moves.c`. Renamed ours to `RollAdditionalEffectChance`.
+  The compiler catches the collision, but only once the two meet in one translation unit.
+- **Status moves became set-effect handlers.** #10637 / #10900 replaced most `Cmd_*` status commands
+  (`setseeded`, `trynonvolatilestatus`, `settaunt`, Attract, Torment, Focus Energy, Roar, Rest, ...)
+  with `HandleSetEffect*` functions in `src/battle_set_effect.c`. Each runs twice: once with
+  `cv->onlyChecking` before the animation (failure only, no side effects) and once for real.
+  A fork edit ported there must (a) do nothing but report failure when `onlyChecking`, and (b) push
+  a returning script with `BattleScriptPushAndSet(se->script, ...)` instead of jumping. Scripts the
+  fork used to jump to with `goto BattleScript_MoveEnd` (Leech Seed re-drain, the BUFF_REBURN family)
+  had to become `return`-ending sub-scripts with their `attackanimation` removed.
+- **MOVEEND became per-target blocks.** #10567 folded `MOVEEND_ABILITIES` into
+  `MoveEndDamagedEffectsBlock`, which loops over every damaged target. The fork's on-hit innate step
+  is now a sub-state of that block (`DAMAGED_EFFECTS_BLOCK_TARGET_ABILITY_INNATE`), and the
+  `ABILITYEFFECT_MOVE_END` cases take the target as `battler` instead of reading `gBattlerTarget`.
+  Every fork line in those cases that still said `gBattlerTarget` had to follow, including ones
+  git merged without a marker. Adding the enum value without its `case` hung every damaging move,
+  and the whole suite went to `TIMEOUT`: these sub-state machines `switch` on a `u32`, so `-Wswitch`
+  says nothing. If a sync's test run is a wall of `TIMEOUT`s, look for a sub-state that never advances.
+- **Facility mon generation was rebuilt around a generator.** #10913 replaced each facility's draft
+  loop with `GetFacilityMonGenerator` + `PickRandomFacilityMons` + a new `CreateFacilityMon`. The
+  fork's competitive draft now hangs off two hooks into `src/fork/frontier_facility_draft.c`. The Tower
+  roster switch had to stay local to the Tower draft, because `battle_partner.c` stores multi-battle
+  partners as indices into upstream's list. The generator's `partySize:3` also cannot hold the
+  6v6 sandbox's 12 rentals.
+- **A bitfield word can fill up, not just shift.** Upstream took 2 of the 8 padding bits in
+  `BattlerState`'s second word; the fork used 7. Recomputing gave −1. The fork's bits now have a
+  word of their own, so upstream's word stays identical.
+- **A fork script that ends by falling into upstream's `return` loses it.** Upstream inserted new
+  scripts directly after `BattleScript_SilentAbilityRevealed`, whose last line had been sharing the
+  next label's `return`. Git kept both sides, and the fork script would have run straight into the
+  Illusion loop. Fork scripts now end with their own `return`.
+- **A handler inherits battler globals that a jumped-to script set itself.** Upstream's
+  `SetMoveEffect` sets `gBattleScripting.battler` to the attacker and `gEffectBattler` to the effect
+  battler before calling a handler. The Leech Seed re-drain's messages read `B_SCR` / `B_EFF`, so
+  they named the wrong mon until the handler set both. Only the `MESSAGE` assertions caught it.
+- **A fork test can encode a parity claim that was never true.** Five "Mold Breaker pierces an
+  innate X" tests asserted that no cure follows, "exactly like the real ability". But upstream has
+  always cured the real ability at that move's end (`GetBattlerAbilityIgnoreMoldBreaker`). The innate
+  only caught up a move later, and 1.18.0's per-target step took even that away. Before rewriting a
+  test after a sync, run the same scenario with the real ability (a throwaway test file is enough)
+  and match that.
+- **Upstream adopted several `UPSTREAM:` fixes on its own:** the field-move Substitute check,
+  `gLastUsedItem` for the resist-berry pop-up, the Substitute message for an untargeted battler, the
+  Magic Bounce follow-up, the Z-Move category and the Custap pop-up. Each fork copy was dropped and
+  its fork test kept as the guard.
+
 The general shape: a clean merge proves nothing about behaviour. Budget for a full
 `make check` plus a `UNUSED_ERROR=1 DEPRECATED_ERROR=1` build on every sync, and read
 the upstream commit behind any test that changed state.

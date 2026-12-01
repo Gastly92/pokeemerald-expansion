@@ -227,7 +227,7 @@ static bool32 IsEffectBlocked(enum BattlerId battlerAtk, enum BattlerId battlerD
             return FALSE;
         if (GetMoveEffect(move) == EFFECT_YAWN && gBattleMons[battlerDef].volatiles.yawn)
             return TRUE;
-        // Cmd_trynonvolatilestatus: the fork's re-apply buffs turn "already burned / poisoned /
+        // HandleSetEffectNonVolatile: the fork's re-apply buffs turn "already burned / poisoned /
         // paralyzed" into a tick or a PP drain, so those are not failures.
         if (AI_CanReburn(battlerAtk, battlerDef, abilityDef, move)
          || AI_CanRepoison(battlerAtk, battlerDef, abilityDef, move)
@@ -239,7 +239,7 @@ static bool32 IsEffectBlocked(enum BattlerId battlerAtk, enum BattlerId battlerD
     case EFFECT_CONFUSE:
         return !CanBeConfused(battlerAtk, battlerDef) || DoesSubstituteBlockMove(battlerAtk, battlerDef, move);
     case EFFECT_LEECH_SEED:
-        // Cmd_setseeded. Under BUFF_LEECH_SEED re-seeding drains instead of failing.
+        // HandleSetEffectLeechSeed. Under BUFF_LEECH_SEED re-seeding drains instead of failing.
         if (IS_BATTLER_OF_TYPE(battlerDef, TYPE_GRASS))
             return TRUE;
         if (!GetConfig(BUFF_LEECH_SEED) && gBattleMons[battlerDef].volatiles.leechSeed)

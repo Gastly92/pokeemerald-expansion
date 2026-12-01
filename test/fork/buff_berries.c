@@ -88,7 +88,7 @@ SINGLE_BATTLE_TEST("BUFF_PINCH_BERRIES: Liechi Berry raises Attack by three stag
         TURN { MOVE(opponent, MOVE_DRAGON_RAGE); }
     } SCENE {
         ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_HELD_ITEM_BERRY, player);
-        MESSAGE("The Liechi Berry drastically boosted Wobbuffet's Attack!");
+        MESSAGE("Wobbuffet's Attack rose drastically!");
     } THEN {
         EXPECT_EQ(player->statStages[STAT_ATK], DEFAULT_STAT_STAGE + 3);
     }

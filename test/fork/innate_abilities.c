@@ -2313,7 +2313,7 @@ TEST("Innate abilities: every legendary- and mythical-tier species carries innat
         // The tier lists name the formes the roster rents, so a Mega/Primal/alternate form is checked
         // under its base form's tier -- otherwise Mega Darkrai could (and did) silently drop Pressure --
         // and under its own, for a rented forme whose base is not listed (Keldeo-Resolute).
-        tier = GetSpeciesTier(GET_BASE_SPECIES_ID(species));
+        tier = GetSpeciesTier(GetBaseSpecies(species));
         if (tier != TIER_LEGENDARY && tier != TIER_MYTHICAL)
             tier = GetSpeciesTier(species);
         if (tier != TIER_LEGENDARY && tier != TIER_MYTHICAL)
@@ -2734,7 +2734,8 @@ SINGLE_BATTLE_TEST("FEATURE_INNATE_ABILITIES: innate Limber prevents paralysis")
 }
 
 // Suppression parity: Limber is breakable, so an attacker's Mold Breaker pierces an innate Limber
-// exactly as it would the real ability — the paralysis lands and no Limber pop-up shows.
+// exactly as it would the real ability: the paralysis lands, then the cure (which, like upstream's, ignores
+// Mold Breaker) clears it at that move's end.
 SINGLE_BATTLE_TEST("FEATURE_INNATE_ABILITIES: Mold Breaker pierces an innate Limber")
 {
     GIVEN {
@@ -2746,7 +2747,7 @@ SINGLE_BATTLE_TEST("FEATURE_INNATE_ABILITIES: Mold Breaker pierces an innate Lim
         TURN { MOVE(opponent, MOVE_THUNDER_WAVE); }
     } SCENE {
         STATUS_ICON(player, paralysis: TRUE); // Mold Breaker ignores the innate -> paralyzed
-        NONE_OF { ABILITY_POPUP(player, ABILITY_LIMBER); }
+        ABILITY_POPUP(player, ABILITY_LIMBER); // ...then cured at the move's end, as a real one is (the cure ignores Mold Breaker)
     }
 }
 
@@ -2810,7 +2811,7 @@ SINGLE_BATTLE_TEST("FEATURE_INNATE_ABILITIES: innate Limber cures pre-existing p
 // Cute Charm gives a 30% chance (Gen 4+) to infatuate an opposite-gender attacker that lands a
 // contact move on the holder. Wired innate-aware at the ABILITYEFFECT_MOVE_END on-hit site
 // (src/battle_util.c): the chosen-ability dispatch keys off the target's gLastUsedAbility, so an
-// innate Cute Charm fires from the on-hit innate driver (MOVEEND_ABILITIES_INNATE) via that case, and
+// innate Cute Charm fires from the on-hit innate driver (DAMAGED_EFFECTS_BLOCK_TARGET_ABILITY_INNATE) via that case, and
 // the pop-up is overwritten to Cute Charm. A clean upside (it only ever infatuates the FOE), so the
 // innate is a 1:1 copy of the real ability. Milotic is the vehicle: it carries Cute Charm as its
 // Hidden Ability, so with a chosen Marvel Scale the infatuation can only come from the innate.
@@ -2836,7 +2837,7 @@ SINGLE_BATTLE_TEST("FEATURE_INNATE_ABILITIES: innate Cute Charm infatuates an op
 // Regression: Cute Charm used to run as an inline pre-check inside the chosen ability's
 // ABILITYEFFECT_MOVE_END pass, so both scripts were pushed in one call — Static's ran first while
 // the Cute Charm pop-up overwrite was already set, and the two pop-ups ended up bunched together
-// after the paralysis. It now fires from the MOVEEND_ABILITIES_INNATE driver, after Static.
+// after the paralysis. It now fires from the DAMAGED_EFFECTS_BLOCK_TARGET_ABILITY_INNATE driver, after Static.
 SINGLE_BATTLE_TEST("FEATURE_INNATE_ABILITIES: innate Cute Charm resolves after a chosen Static, each with its own pop-up")
 {
     GIVEN {
@@ -3051,7 +3052,7 @@ SINGLE_BATTLE_TEST("FEATURE_INNATE_ABILITIES: innate Oblivious prevents Intimida
 }
 
 // Suppression parity: Oblivious is breakable, so an attacker's Mold Breaker pierces an innate Oblivious
-// exactly as it would the real ability — the Attract lands and no Oblivious pop-up shows.
+// exactly as it would the real ability: the Attract lands, then the cure clears it at that move's end.
 SINGLE_BATTLE_TEST("FEATURE_INNATE_ABILITIES: Mold Breaker pierces an innate Oblivious")
 {
     GIVEN {
@@ -3063,9 +3064,9 @@ SINGLE_BATTLE_TEST("FEATURE_INNATE_ABILITIES: Mold Breaker pierces an innate Obl
         TURN { MOVE(opponent, MOVE_ATTRACT); }
     } SCENE {
         MESSAGE("Whiscash fell in love!"); // Mold Breaker ignores the innate -> infatuated
-        NONE_OF { ABILITY_POPUP(player, ABILITY_OBLIVIOUS); }
+        ABILITY_POPUP(player, ABILITY_OBLIVIOUS); // ...then cured at the move's end, as a real one is (the cure ignores Mold Breaker)
     } THEN {
-        EXPECT(player->volatiles.infatuation);
+        EXPECT(!player->volatiles.infatuation);
     }
 }
 
@@ -3088,8 +3089,8 @@ SINGLE_BATTLE_TEST("FEATURE_INNATE_ABILITIES: Gastro Acid suppresses an innate O
 }
 
 // The immunity-ability cure site (TryImmunityAbilityHealStatus): once a mon has been infatuated through a
-// Mold Breaker Attract (which pierces the innate), the innate Oblivious clears that infatuation at the next
-// move-end where it is active (i.e. the holder's own move, when no Mold Breaker attacker suppresses it),
+// Mold Breaker Attract (which pierces the innate), the innate Oblivious clears that infatuation at that move's
+// end, as the real ability does (the cure ignores Mold Breaker: IsInnateActiveIgnoreMoldBreaker),
 // exactly like a real Oblivious. The pop-up shows Oblivious, not the chosen Anticipation.
 SINGLE_BATTLE_TEST("FEATURE_INNATE_ABILITIES: innate Oblivious clears infatuation inflicted through Mold Breaker")
 {
@@ -3889,7 +3890,7 @@ SINGLE_BATTLE_TEST("FEATURE_INNATE_ABILITIES: innate Immunity prevents poison")
 }
 
 // Suppression parity: Immunity is breakable, so an attacker's Mold Breaker pierces an innate Immunity
-// exactly as it would the real ability — the poison lands and no Immunity pop-up shows.
+// exactly as it would the real ability: the poison lands, then the cure clears it at that move's end.
 SINGLE_BATTLE_TEST("FEATURE_INNATE_ABILITIES: Mold Breaker pierces an innate Immunity")
 {
     GIVEN {
@@ -3901,7 +3902,7 @@ SINGLE_BATTLE_TEST("FEATURE_INNATE_ABILITIES: Mold Breaker pierces an innate Imm
         TURN { MOVE(opponent, MOVE_TOXIC); }
     } SCENE {
         STATUS_ICON(player, badPoison: TRUE); // Mold Breaker ignores the innate -> poisoned
-        NONE_OF { ABILITY_POPUP(player, ABILITY_IMMUNITY); }
+        ABILITY_POPUP(player, ABILITY_IMMUNITY); // ...then cured at the move's end, as a real one is (the cure ignores Mold Breaker)
     }
 }
 
@@ -3983,7 +3984,7 @@ SINGLE_BATTLE_TEST("FEATURE_INNATE_ABILITIES: Mold Breaker pierces an innate Pas
         TURN { MOVE(opponent, MOVE_TOXIC); }
     } SCENE {
         STATUS_ICON(player, badPoison: TRUE); // Mold Breaker ignores the innate -> poisoned
-        NONE_OF { ABILITY_POPUP(player, ABILITY_PASTEL_VEIL); }
+        ABILITY_POPUP(player, ABILITY_PASTEL_VEIL); // ...then cured at the move's end, as a real one is (the cure ignores Mold Breaker)
     }
 }
 
@@ -4420,7 +4421,7 @@ SINGLE_BATTLE_TEST("FEATURE_INNATE_ABILITIES: Gastro Acid suppresses an innate S
 // chance-based effect is gated on a super-effective / STAB hit, but a Serene Grace / Rainbow
 // boost (a computed chance ABOVE the move's base) bypasses the gate and makes the effect
 // certain. The deterministic resolver keys off the boosted chance, NOT a direct ability check
-// (TryTriggerAdditionalEffect, src/fork/deterministic_moves.c), so an innate Serene Grace —
+// (RollAdditionalEffectChance, src/fork/deterministic_moves.c), so an innate Serene Grace —
 // which feeds the boost through CalcSecondaryEffectChance — trips the gate exactly like the
 // real ability. Fire Punch (Fire, 10% burn) vs a Psychic target is neutral and non-STAB for a
 // Fairy/Flying Togekiss, so without the booster the burn would be gated out.
@@ -6334,7 +6335,7 @@ TEST("Innate abilities: no ability override or frontier set names a reserved abi
 static bool32 MayHaveDarkAura(u16 species)
 {
     // Tier lists name base species only, so a form (G-Max Urshifu) is judged by its base's tier.
-    enum SpeciesTier tier = GetSpeciesTier(IsSpeciesEnabled(species) ? GET_BASE_SPECIES_ID(species) : species);
+    enum SpeciesTier tier = GetSpeciesTier(IsSpeciesEnabled(species) ? GetBaseSpecies(species) : species);
 
     return tier == TIER_LEGENDARY || tier == TIER_MYTHICAL;
 }
@@ -6445,7 +6446,7 @@ SINGLE_BATTLE_TEST("FEATURE_INNATE_ABILITIES: Mold Breaker pierces an innate Wat
         TURN { MOVE(opponent, MOVE_WILL_O_WISP); }
     } SCENE {
         STATUS_ICON(player, burn: TRUE); // Mold Breaker ignores the innate -> burned
-        NONE_OF { ABILITY_POPUP(player, ABILITY_WATER_VEIL); }
+        ABILITY_POPUP(player, ABILITY_WATER_VEIL); // ...then cured at the move's end, as a real one is (the cure ignores Mold Breaker)
     }
 }
 
@@ -7603,7 +7604,7 @@ SINGLE_BATTLE_TEST("FEATURE_INNATE_ABILITIES: Gastro Acid suppresses an innate U
 
 // ===== On-hit contact reactions =====
 // The first active, scripted ON-HIT innates, fired through the new re-entrant on-hit driver
-// (TryActivateInnateOnHitEffects -> IsActiveOnHitInnate), hooked from the MOVEEND_ABILITIES_INNATE
+// (TryActivateInnateOnHitEffects -> IsActiveOnHitInnate), hooked from the DAMAGED_EFFECTS_BLOCK_TARGET_ABILITY_INNATE
 // step and delegating to the upstream ABILITYEFFECT_MOVE_END case. Rough Skin / Iron Barbs chip a
 // contact attacker 1/8 max HP; Gooey / Tangling Hair drop a contact attacker's Speed by 1. Each is a
 // 1:1 clean-upside copy (a contact reaction only ever hurts the attacker), with the pop-up overwritten
@@ -7964,8 +7965,8 @@ SINGLE_BATTLE_TEST("FEATURE_INNATE_ABILITIES: innate Thermal Exchange prevents b
 
 // Suppression parity + switch-in cure: Thermal Exchange is breakable, so a Mold Breaker Will-O-Wisp burns an
 // innate holder. Like every innate immunity cure (Limber / Own Tempo / Water Veil), the cure routes through
-// IsInnateActive (which respects Mold Breaker), so it fires on the next Mold-Breaker-free move-end rather than
-// the WoW move's own — here the holder's own Celebrate that same turn (the Own Tempo Mold-Breaker-cure precedent).
+// IsInnateActiveIgnoreMoldBreaker, matching upstream's GetBattlerAbilityIgnoreMoldBreaker for the real ability,
+// so it fires at the end of the Will-O-Wisp itself, as for a real Thermal Exchange.
 SINGLE_BATTLE_TEST("FEATURE_INNATE_ABILITIES: Mold Breaker burns an innate Thermal Exchange holder, then it is cured")
 {
     GIVEN {
@@ -7978,7 +7979,7 @@ SINGLE_BATTLE_TEST("FEATURE_INNATE_ABILITIES: Mold Breaker burns an innate Therm
         TURN { MOVE(opponent, MOVE_WILL_O_WISP); MOVE(player, MOVE_CELEBRATE); }
     } SCENE {
         STATUS_ICON(player, burn: TRUE); // Mold Breaker pierces the innate -> burned
-        ABILITY_POPUP(player, ABILITY_THERMAL_EXCHANGE); // innate cure fires on the holder's own move-end (Mold Breaker gone)
+        ABILITY_POPUP(player, ABILITY_THERMAL_EXCHANGE); // innate cure fires at the Will-O-Wisp's move-end
         STATUS_ICON(player, burn: FALSE);
     } THEN {
         EXPECT_EQ(player->status1 & STATUS1_BURN, 0);

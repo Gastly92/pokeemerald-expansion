@@ -1,6 +1,7 @@
 #include "global.h"
 #include "test/battle.h"
 #include "battle_frontier.h"
+#include "fork/frontier_facility_draft.h"
 #include "fork/free_gimmicks.h"
 #include "fork/frontier_extended_mons.h"
 
@@ -172,9 +173,9 @@ TEST("FREE_GIMMICKS: the roster's sets reach every Mega of a two-Mega species")
 
             if (gFrontierExtendedMons[j].species != pick->species)
                 continue;
-            CreateFacilityMon(&gFrontierExtendedMons[j], 50, MAX_PER_STAT_IVS, 0, 0, &mon);
+            CreateFacilityMonFromSet(&gFrontierExtendedMons[j], 50, MAX_PER_STAT_IVS, 0, 0, &mon);
             stoneAt50 = FindMegaStoneForStats(pick->species, GetMonData(&mon, MON_DATA_ATK), GetMonData(&mon, MON_DATA_SPATK));
-            CreateFacilityMon(&gFrontierExtendedMons[j], 100, MAX_PER_STAT_IVS, 0, 0, &mon);
+            CreateFacilityMonFromSet(&gFrontierExtendedMons[j], 100, MAX_PER_STAT_IVS, 0, 0, &mon);
             stoneAt100 = FindMegaStoneForStats(pick->species, GetMonData(&mon, MON_DATA_ATK), GetMonData(&mon, MON_DATA_SPATK));
 
             if (stoneAt50 != stoneAt100)

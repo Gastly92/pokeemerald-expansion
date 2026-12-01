@@ -180,8 +180,8 @@ the species-locked signature items, where one set is the ceiling rather than a g
 ### Why the concentration matters more than it looks
 
 The Factory draft rejects any candidate whose `heldItem` already appears on the team
-being built (`src/battle_frontier.c:344`, "Ensure this Pokemon's held item isn't a
-duplicate" — a non-`ITEM_NONE` match makes the draft skip that mon and roll again).
+being built (`RunForkDraft` in `src/fork/frontier_facility_draft.c` — a non-`ITEM_NONE`
+match makes the draft skip that mon and roll again).
 **Only one of each item can appear per team**, for the player's rentals and for each
 opponent alike.
 
@@ -403,7 +403,8 @@ are worth keeping here so the error is not repeated for some other species-locke
 
 - **Arceus is legend-tier** (`src/fork/species_tiers.c`). `TierRejectsCandidate()` bans
   legendaries and mythicals from every normal slot — the player's rental pool
-  (`src/battle_factory.c:625`) and ordinary Tower opponents (`src/battle_frontier.c:320`)
+  (`DraftFactoryRentals`) and ordinary Tower opponents (`DraftTowerOpponent`, both in
+  `src/fork/frontier_facility_draft.c`)
   alike. Arceus is reachable only through a *reserved forced-tier slot* on Factory
   opponents, plus fixed boss teams. **The player can never rent one fresh.**
 - **The draft rejects duplicate species**, so one Arceus per team means **one plate per

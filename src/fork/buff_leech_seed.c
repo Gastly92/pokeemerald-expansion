@@ -15,7 +15,7 @@
 
 // BUFF_LEECH_SEED. TRUE when a use of Leech Seed on `victim` is the immediate
 // re-drain (this `seeder` already seeds it) rather than a fresh seed, AND that drain can
-// actually land. Callers use it both to run the re-drain (Cmd_setseeded) and to let it
+// actually land. Callers use it both to run the re-drain (HandleSetEffectLeechSeed) and to let it
 // pierce the victim's Substitute (Cmd_jumpifsubstituteblocks) - the seed is attached to
 // the mon itself, so like the end-turn tick the drain ignores a Substitute put up after
 // the seed. A fresh seed is unaffected and still fails against a Substitute, as in vanilla.
@@ -31,7 +31,7 @@ bool32 CanLeechSeedReDrain(enum BattlerId seeder, enum BattlerId victim)
 // `seeder`: stores the passive HP deltas (victim loses, seeder gains - or takes
 // recoil under Liquid Ooze) and the drain message, then returns which drain
 // branch applies. Shared by the end-turn tick (HandleEndTurnLeechSeed) and the
-// immediate re-drain when re-seeding an already-seeded foe (Cmd_setseeded). The
+// immediate re-drain when re-seeding an already-seeded foe (HandleSetEffectLeechSeed). The
 // caller is responsible for the Magic Guard / battler-present gating and for
 // selecting the matching battle script for the returned branch.
 enum LeechSeedDrainKind SetUpLeechSeedDrain(enum BattlerId victim, enum BattlerId seeder)

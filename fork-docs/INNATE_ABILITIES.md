@@ -485,7 +485,7 @@ How much is needed depends on the ability class:
   - **on-contact / on-hit actives** (Rough Skin, Iron Barbs, Gooey, Tangling Hair, …)
     now have their driver: **`TryActivateInnateOnHitEffects`** (`src/fork/innate_abilities.c`),
     the on-hit analogue of the end-turn driver — re-entrant, hooked from the new
-    `MOVEEND_ABILITIES_INNATE` step (`src/battle_move_resolution.c`), delegating to the
+    `DAMAGED_EFFECTS_BLOCK_TARGET_ABILITY_INNATE` sub-step of `MoveEndDamagedEffectsBlock` (`src/battle_move_resolution.c`), delegating to the
     upstream `ABILITYEFFECT_MOVE_END` case. Adding a further on-hit active (Aftermath,
     Cursed Body, Steam Engine, …) is a one-line addition to `IsActiveOnHitInnate`. See the
     `### ABILITY_ROUGH_SKIN / …` wiring block below. (Cute Charm is in `IsActiveOnHitInnate` too;
@@ -1061,7 +1061,7 @@ flinch — `TryKingsRock` (`src/battle_hold_effects.c`) pre-empts the holder's o
 `BattlerHasAbility(ATK, STENCH)` guard, made innate-aware so an innate holder's item bows out (and
 isn't consumed) exactly like a chosen Stench's. The flinch is also still blocked by Shield Dust /
 Covert Cloak, same as the real ability (those checks live in the shared flinch path, not the
-ability dispatch). Because Stench sets the flinch via `SetMoveEffect` (not `TryTriggerAdditionalEffect`),
+ability dispatch). Because Stench sets the flinch via `SetMoveEffect` (not `RollAdditionalEffectChance`),
 it bypasses `DETERMINISTIC_FLINCH`'s anti-lock cap exactly like the real ability / King's Rock / Fake
 Out — no `flinchedLastTurn` check. Suppression parity holds via
 `IsInnateActive()` (Gastro Acid / Neutralizing Gas / not-on-field); Stench is not breakable, so Mold
@@ -1159,7 +1159,7 @@ added.
 
 When the holder is hit by a contact move, a 30% chance to infatuate the
 attacker if they are of opposite genders (under `DETERMINISTIC_ABILITIES`, a guaranteed infatuation
-regardless of gender). Wired through the on-hit innate driver (`IsActiveOnHitInnate`, `MOVEEND_ABILITIES_INNATE`), which
+regardless of gender). Wired through the on-hit innate driver (`IsActiveOnHitInnate`, `DAMAGED_EFFECTS_BLOCK_TARGET_ABILITY_INNATE`), which
 delegates to the upstream `ABILITY_CUTE_CHARM` case (`TryCuteCharmInfatuate`) and skips it when Cute Charm
 is the chosen ability. Because the driver runs after the chosen ability's contact reaction, a holder
 like Pikachu (Static + innate Cute Charm) resolves Static's pop-up and paralysis first, then Cute Charm's.
@@ -1190,8 +1190,8 @@ they take a combined `INNATES(...)` list with Cute Charm added.
 The holder cannot be infatuated or Taunted (`B_OBLIVIOUS_TAUNT >= GEN_6`) and
 is unaffected by Intimidate (`B_UPDATED_INTIMIDATE >= GEN_8`). A passive trait checked at several
 scattered immunity sites; no script/pop-up driver. Wired innate-aware at: the Attract infatuation
-block (`Cmd_setdrowsy`/Attract in `src/battle_script_commands.c`), the Taunt block (`Cmd_settaunt`), the
-generic infatuation setter (`BS_TrySetInfatuation`), the Captivate stat-drop immunity (`EFFECT_CAPTIVATE`
+block (`Cmd_setdrowsy`/Attract in `src/battle_script_commands.c`), the Taunt block (`HandleSetEffectTaunt`), the
+generic infatuation setter (`HandleSetEffectAttract`), the Captivate stat-drop immunity (`EFFECT_CAPTIVATE`
 in `src/battle_stat_change.c`), the Intimidate immunity (`IsIntimidateBlocked` in `src/battle_stat_change.c`),
 the Cute-Charm self-infatuation check on the contacting attacker (`src/battle_util.c`), and the switch-in
 cure of pre-existing infatuation/Taunt (`TryImmunityAbilityHealStatus` in `src/battle_util.c`). Each pairs
@@ -1290,7 +1290,7 @@ The sleep-immunity abilities: the
 holder (and, for Sweet Veil, its whole side) cannot be put to sleep or made drowsy (Yawn). All three
 are wired at ONE central chokepoint — the `MOVE_EFFECT_SLEEP` case of `CanSetNonVolatileStatus`
 (`src/battle_util.c`) — which every sleep path funnels through: direct sleep moves and Yawn (via
-`Cmd_trynonvolatilestatus`), secondary sleep effects (`SetMoveEffect`), Effect Spore / G-Max Snooze (via
+`HandleSetEffectNonVolatile`), secondary sleep effects (`SetMoveEffect`), Effect Spore / G-Max Snooze (via
 `CanBeSlept`), and the AI's `AI_CanPutToSleep` (also `CanBeSlept`). Insomnia / Vital Spirit gain an
 `IsInnateActive(battlerDef, ...)` clause beside the chosen-ability test (reassigning `abilityDef` + the
 pop-up overwrite when the chosen ability differs, the Limber/Oblivious precedent); Sweet Veil gains a
@@ -1301,7 +1301,7 @@ Insomnia/Vital Spirit gate becomes `!BattlerHasAbility(...)` and its Sweet Veil 
 `src/battle_pike.c`) for innate Insomnia/Vital Spirit, like the Limber precedent. **DELIBERATE PURE-BOON
 DIVERGENCE:** a real Insomnia/Vital Spirit/Sweet Veil also BLOCKS the holder's own Rest (it can't sleep),
 a *cost*; the innate intentionally does NOT block Rest (the `EFFECT_REST` gate in
-`src/battle_move_resolution.c` and the Sweet-Veil Rest gate in `BS_JumpIfAbilityPreventsRest` are left
+`src/battle_move_resolution.c` and the Sweet-Veil Rest gate in `HandleSetEffectRest` are left
 chosen-ability-only), so the innate keeps the upside (enemy-sleep immunity) and drops the cost — a mon
 may still Rest fully (heals + sleeps normally). The corollary: unlike the innate Limber/Oblivious, the
 innate Insomnia/Vital Spirit deliberately does NOT wire the switch-in self-cure of pre-existing sleep
@@ -1482,7 +1482,7 @@ automatically. The two DEDICATED AI heuristics that read the chosen ability dire
 nudge (`ShouldTryToFlinch`) and the confusion-move synergy score (`IncreaseConfusionScore`, both `src/battle_ai_util.c`) —
 are made innate-aware with an `IsInnateActive(battlerAtk, ABILITY_SERENE_GRACE)` clause beside the chosen-ability read.
 **Composes with `DETERMINISTIC_ADDITIONAL_EFFECTS` for free:** under that flag a chance-based effect is gated on a
-super-effective / STAB hit, but the resolver (`TryTriggerAdditionalEffect`, `src/fork/deterministic_moves.c`) makes a
+super-effective / STAB hit, but the resolver (`RollAdditionalEffectChance`, `src/fork/deterministic_moves.c`) makes a
 Serene Grace / Rainbow boost *certain* by detecting a **computed chance above the move's base**
 (`percentChance > additionalEffect->chance`) — NOT a direct `== ABILITY_SERENE_GRACE` check. Because the innate feeds
 its boost through `CalcSecondaryEffectChance`, an innate holder trips that gate exactly like the real ability, so no
@@ -2035,7 +2035,10 @@ wired beside the Oblivious/Scrappy innate detection in `IsIntimidateBlocked`
 (`TryImmunityAbilityHealStatus`), exactly like the real ability: Water Veil/Water Bubble cure burn,
 Magma Armor cures freeze/frostbite, Own Tempo cures confusion (reachable only when a Mold Breaker
 move pierced the innate first — confusion is a volatile cleared on switch-out otherwise). The pop-up/
-record overwrite shows the innate, not the chosen ability.
+record overwrite shows the innate, not the chosen ability. Like upstream's real-ability cure
+(`GetBattlerAbilityIgnoreMoldBreaker`), the innate cure ignores Mold Breaker
+(`IsInnateActiveIgnoreMoldBreaker`): a status a Mold Breaker move forced through is cured at that
+move's end, as for the real ability.
 
 **Suppression parity** holds via `IsInnateActive()` (Gastro Acid / Neutralizing Gas / not-on-field);
 Magma Armor / Water Veil / Own Tempo / Inner Focus / Leaf Guard / Overcoat are all breakable, so an
@@ -2049,7 +2052,7 @@ Both resist being forced out of battle. Wired at the two C forced-switch sites i
 `src/battle_move_resolution.c`: the Dragon Tail / Circle Throw hit-switch (`EFFECT_HIT_SWITCH_TARGET`,
 Guard Dog silently breaks, Suction Cups shows its anchor pop-up) and the Red Card activation
 (`TryRedCardActivation`). Roar / Whirlwind (`EFFECT_ROAR`) resolve through a *battle script* whose
-`jumpifability` reads only the chosen slot, so `BS_JumpIfRoarFails` (`src/battle_script_commands.c`) is
+`jumpifability` reads only the chosen slot, so `HandleSetEffectRoar` (`src/battle_set_effect.c`) is
 made innate-aware there: an innate Guard Dog fails the phaze plainly, an innate Suction Cups jumps to
 `BattleScript_AbilityPreventsPhasingOut` with the pop-up overwritten to Suction Cups. Both are 1:1
 clean-upside copies (no downside). **Guard Dog's Intimidate half:** the forced-switch
@@ -2261,7 +2264,7 @@ that later on-hit sub-groups reuse — the on-hit analogue of the Speed Boost en
   Reusing the upstream case means the recoil damage / stat drop / script / pop-up are identical to the real
   ability for free. `battler` is the holder that was hit (`gBattlerTarget`); the case bodies read
   `gBattlerAttacker` as the contact-maker.
-- **The hook — a new `MOVEEND_ABILITIES_INNATE` step** (`include/constants/battle_move_resolution.h`) inserted
+- **The hook — a new `DAMAGED_EFFECTS_BLOCK_TARGET_ABILITY_INNATE` step** (`include/constants/battle_move_resolution.h`) inserted
   right after `MOVEEND_ABILITIES` (the chosen-ability contact block), dispatched by `MoveEndAbilitiesInnate`
   (`src/battle_move_resolution.c`). Re-entrancy mirrors the end-turn hook: the handler **holds** the moveend
   state (returns `MOVEEND_RESULT_RUN_SCRIPT` without advancing) while the driver returns TRUE, keeping the
@@ -2295,7 +2298,7 @@ move. Both `canon only so far` (no flavor picks).
   `ABILITYEFFECT_MOVE_END` case as the contact reactions, so each is a **one-line addition to
   `IsActiveOnHitInnate`** (`src/fork/innate_abilities.c`). The subtlety versus the contact reactions is
   *timing*: these fire **after the holder has fainted**. That works because the moveend loop still reaches the
-  `MOVEEND_ABILITIES` / `MOVEEND_ABILITIES_INNATE` steps on a just-fainted target (vanilla Aftermath already
+  `MOVEEND_ABILITIES` / `DAMAGED_EFFECTS_BLOCK_TARGET_ABILITY_INNATE` steps on a just-fainted target (vanilla Aftermath already
   fires there), and `IsInnateActive()` still credits the holder — a fainted-but-not-yet-switched battler has
   `notOnField` still FALSE during move-end, so the innate is active. Both effect sites (`src/battle_util.c`)
   use `BattleScript_AftermathDmg`.
@@ -2334,7 +2337,8 @@ takes effect on its side. All three `canon only so far` (no flavor picks).
   the innate when the chosen ability differs), plus the matching **switch-in burn cure** folded into the Water
   Veil/Water Bubble block in `TryImmunityAbilityHealStatus`. The burn-immunity AI (`CanBeBurned` and its callers)
   is innate-aware for free through `CanSetNonVolatileStatus`. Thermal Exchange is `breakable`, so Mold Breaker
-  pierces the innate exactly like the real ability (then the cure runs once Mold Breaker is no longer active).
+  pierces the innate exactly like the real ability (then the cure clears the burn at that move's end, as it does
+  for the real ability).
 - **Wind Power's Tailwind trigger** is a second effect site (`BS_TryWindRiderPower`, `src/battle_script_commands.c`):
   the `default` case credits an innate Wind Power via `IsInnateActive()` (placed in `default` so it can't
   double-fire beside the chosen Wind Power / Wind Rider cases), reusing `BattleScript_WindPowerActivates`.
@@ -2405,7 +2409,7 @@ All three `canon only so far` (no flavor picks).
   ability. It is hooked from a new `MOVEEND_ABILITY_EFFECT_FOES_FAINTED_INNATE` step
   (`include/constants/battle_move_resolution.h`) inserted right after the chosen-ability foes-fainted block, dispatched
   by `MoveEndAbilityEffectFoesFaintedInnate` (`src/battle_move_resolution.c`). It **reuses the target-side driver's
-  `moveEndInnateIndex` cursor**, which the earlier `MOVEEND_ABILITIES_INNATE` step (running earlier in the same move)
+  `moveEndInnateIndex` cursor**, which the earlier `DAMAGED_EFFECTS_BLOCK_TARGET_ABILITY_INNATE` step (running earlier in the same move)
   always resets to 0 before this step is reached, so no new state field is needed. The Magician effect site
   (`src/battle_util.c`) sets `gBattleScripting.abilityPopupOverwrite` to the innate when the chosen ability differs.
   Adding a *further* attacker-side on-hit active is now a one-line addition to `IsActiveOnHitAttackerInnate`.
@@ -2758,7 +2762,7 @@ Pokémon faints.
   `MOVEEND_COLOR_CHANGE` block and **looped over every battler** like it (a nested per-battler innate cursor). It
   delegates to the upstream `ABILITYEFFECT_COLOR_CHANGE` case, so the Sp. Atk raise / script / pop-up match the real
   ability. `HadMoreThanHalfHpNowDoesnt(battler)` is the upstream HP-crossing gate, reused unchanged.
-- **Soul-Heart** fires from the native command **`BS_TryActivateSoulheart`** (`src/battle_script_commands.c`), run
+- **Soul-Heart** fires from **`ABILITYEFFECT_ON_FAINT`** (`src/battle_util.c`), run
   unconditionally by `BattleScript_FaintBattler` on **every** faint and already looping over every battler. It read
   only `GetBattlerAbility(b) == ABILITY_SOUL_HEART`, so it now also credits an innate Soul-Heart (chosen ability isn't
   Soul-Heart) and overwrites the pop-up to it. **No driver** — like Defiant / Competitive, the reaction has always
@@ -2815,7 +2819,7 @@ suppression-safe via `IsInnateActive()` and none is `breakable`, so Mold Breaker
   Torment and Heal Block. It is wired through the new **`IsInnateOnSide()`** companion to `IsAbilityOnSide()`
   (`src/battle_util.c`) — the innate-aware, feature-gated, species-based side check. Two classes of site:
   - **C guards** (`!IsAbilityOnSide(...)` → also `!IsInnateOnSide(...)`): the Cute Charm and Cursed Body blockers in
-    `src/battle_util.c`, and the Attract (`Cmd_tryinfatuating`, `BS_TrySetInfatuation`) and Torment (`BS_TrySetTorment`)
+    `src/battle_util.c`, and the Attract (`Cmd_tryinfatuating`, `HandleSetEffectAttract`) and Torment (`HandleSetEffectTorment`)
     and Psychic-Noise-Heal-Block (`MOVE_EFFECT_PSYCHIC_NOISE`) sites in `src/battle_script_commands.c`.
   - **The script chokepoint** — `Cmd_jumpifability`'s `BS_ATTACKER_SIDE` / `BS_TARGET_SIDE` cases
     (`src/battle_script_commands.c`) fall back to `IsInnateOnSide` when the chosen-ability side check misses. This is
@@ -3956,8 +3960,8 @@ the rest of the bucket as-is, and give Toxic Chain no flavor picks.
 
 **Wiring.** Two halves, matching upstream's split:
 
-- The trigger roll, `SetToxicChainPriority` (`src/battle_script_commands.c`), is innate-aware. It sets
-  `toxicChainPriority`, which also blocks the move's own non-volatile secondary, exactly like the real
+- The trigger roll, `MoveEndQueueDancerToxicChain` (`src/battle_move_resolution.c`), is innate-aware. It sets
+  the target's `battlerState.toxicChainActivates`, which also blocks the move's own non-volatile secondary, exactly like the real
   ability.
 - The bad poison is applied by `TryInnateToxicChain` (`src/fork/innate_abilities.c`), called from the
   `ABILITYEFFECT_MOVE_END_ATTACKER` case in `src/battle_util.c` beside the innate Stench clause,

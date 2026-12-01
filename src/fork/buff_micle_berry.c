@@ -30,8 +30,8 @@ u32 MicleBerry_GetReviveTarget(enum BattlerId holder)
 
     // The same party range Revival Blessing searches (GetFirstFaintedPartyIndex): only the
     // holder's own trainer's half when the side has two separate trainers.
-    if (BattleSideHasTwoTrainers(holder & BIT_SIDE) && !AreMultiPartiesFullTeams())
-        end = PARTY_SIZE / 2;
+    if (BattleSideHasTwoTrainers(holder & BIT_SIDE) && AreMultiPartiesHalfTeams())
+        end = MULTI_PARTY_SIZE;
     else
         end = PARTY_SIZE;
 

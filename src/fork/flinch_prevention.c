@@ -69,9 +69,10 @@ void TryAnnounceBlockedFlinch(struct BattleCalcValues *cv, struct SetEffect *se,
         return;
     }
 
-    // The blocked branch then hands over to se->script, which now plays the message and returns.
+    // Called from upstream's blocked branch in ShouldTryToApplyEffect (src/battle_set_effect.c), where
+    // no handler runs: play the message, then return to the move's script.
     BattleScriptPush(se->script);
-    se->script = script;
+    gBattlescriptCurrInstr = script;
 }
 
 void TryAnnounceInnerFocusFlinch(struct BattleCalcValues *cv, struct SetEffect *se)
