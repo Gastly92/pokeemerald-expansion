@@ -315,6 +315,7 @@
 #define VAR_TRICK_HOUSE_BEING_WATCHED_STATE              0
 #define VAR_TRICK_HOUSE_FOUND_TRICK_MASTER               0
 #define VAR_TRICK_HOUSE_ENTRANCE_STATE                   0
+#define VAR_FRONTIER_FACILITY_GUIDE                      0 // FORK: Emerald-only (Battle Frontier facility-guide escort), placeholder like its neighbours
 #define VAR_CYCLING_CHALLENGE_STATE                      0
 #define VAR_SLATEPORT_MUSEUM_1F_STATE                    0
 #define VAR_TRICK_HOUSE_PUZZLE_1_STATE                   0
