@@ -24,7 +24,11 @@ fi
 
 echo "Installing GBA cross-compiler toolchain..."
 
-PKGS="binutils-arm-none-eabi gcc-arm-none-eabi libnewlib-arm-none-eabi libpng-dev python3"
+packages=(binutils-arm-none-eabi gcc-arm-none-eabi libnewlib-arm-none-eabi libpng-dev python3)
+apt=(apt-get)
+if (( EUID != 0 )); then
+  apt=(sudo apt-get)
+fi
 
 # Install directly first: these packages live in the base Ubuntu repos, whose
 # index is already present in the container. We skip `apt-get update` in the
@@ -32,9 +36,9 @@ PKGS="binutils-arm-none-eabi gcc-arm-none-eabi libnewlib-arm-none-eabi libpng-de
 # can 403 on update, which would otherwise abort this hook under `set -e` and
 # waste startup time on retries. Only if the direct install fails do we fall
 # back to an update (kept non-fatal with `|| true`) and retry.
-if ! sudo apt-get install -y --no-install-recommends $PKGS; then
-  sudo apt-get update -y || true
-  sudo apt-get install -y --no-install-recommends $PKGS
+if ! "${apt[@]}" install -y --no-install-recommends "${packages[@]}"; then
+  "${apt[@]}" update -y || true
+  "${apt[@]}" install -y --no-install-recommends "${packages[@]}"
 fi
 
 echo "GBA toolchain install complete."

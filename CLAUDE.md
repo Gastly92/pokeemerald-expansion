@@ -4,6 +4,8 @@ This is a **fork** of [rh-hideout/pokeemerald-expansion](https://github.com/rh-h
 (a GBA decompilation-based romhacking base). We layer our own custom features on
 top of upstream.
 
+`AGENTS.md` is the Codex entry point. Keep it short and put shared conventions here so both agents use the same guidance.
+
 ## Design priorities: flavor and fun over balance
 
 The romhack is **played against the computer, never against other people**: no link
@@ -818,7 +820,8 @@ needs more than two sentences:
   do it locally" would solve has to be done in-session instead.
 - **One branch + one session per feature/PR.** Keep changes scoped; don't tangle
   unrelated features together.
-- Branch names use the `claude/<short-description>` prefix.
+- Use `claude/<short-description>` for Claude branches and `codex/<short-description>` for Codex branches.
+- Review the other agent's branches through PR comments. Push changes only to your own branch.
 - Open PRs against our fork's `master`. Don't push directly to `master`.
 - **CI runs a full build + test suite on every PR before it can merge, so don't
   burn in-session tokens re-running `make`/`make check` for changes CI will cover
