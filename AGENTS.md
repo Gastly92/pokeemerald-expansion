@@ -3,7 +3,7 @@
 Read [CLAUDE.md](CLAUDE.md) for the shared project conventions, design priorities, test expectations, and upstream-sync notes. Its Claude-specific tool names, slash commands, and session hooks describe how Claude runs that workflow. Use the corresponding tools available in your session.
 
 - Start feature work with the [fork feature index](fork-docs/FORK.md). Scope searches to the relevant source or test directories and read large data tables in slices.
-- Follow the shared branch ownership, `FORK:` / `UPSTREAM:` tags, and `fork-docs/FORK.md` entry rules in [CLAUDE.md](CLAUDE.md).
+- Follow the shared branch ownership, pull request review, `FORK:` / `UPSTREAM:` tags, and `fork-docs/FORK.md` entry rules in [CLAUDE.md](CLAUDE.md).
 - Target `Gastly92/pokeemerald-expansion:master` for pull requests. Upstream `rh-hideout/pokeemerald-expansion:master` is the sync source.
 - For repeatable work, read the matching procedure under `.claude/skills/`, including [upstream sync](.claude/skills/sync-upstream/SKILL.md), [line review](.claude/skills/line-review/SKILL.md), and [innate flavor](.claude/skills/innate-flavor/SKILL.md). Follow it directly if the slash command is unavailable.
 

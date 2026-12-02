@@ -831,6 +831,21 @@ needs more than two sentences:
   worth the tokens (and even then prefer `make check TESTS="<name>"` over the full
   suite — see Building & testing).
 
+### Reviewing pull requests
+
+These rules apply to both agents, whether reviewing the other agent's PR or one
+the maintainer asks about.
+
+- **Only comment on what should be done.** No nits, no "optional", no "take it or
+  leave it". If you thought of it and it is worth raising, phrase it as a change to
+  make. If it is not worth making, leave it out.
+- **Verify before commenting.** Run the script, build the case or read the code the
+  claim rests on, and say what you checked. Don't post a guess as a finding.
+- **On a re-review, check each reply against the new commit** rather than trusting
+  the reply, and say plainly when everything is addressed.
+- **Read a red check before blaming the PR.** If a failure is unrelated (a flaky
+  runner, an upstream test), say so and name the failing test.
+
 ### Merging
 
 - **Feature PRs: squash merge.** One clean commit per feature on `master`; drops
