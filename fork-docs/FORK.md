@@ -4,7 +4,7 @@ This is a fork of [RHH's `pokeemerald-expansion`](https://github.com/rh-hideout/
 It tracks upstream and layers custom features on top to build a **standalone
 single-player romhack** centered on quality-of-life improvements to the Battle
 Frontier. It is played against the computer only, so **flavor and fun come before
-competitive balance**. See [`CLAUDE.md`](../CLAUDE.md) for the conventions and the upstream-sync
+competitive balance**. See [`AGENTS.md`](../AGENTS.md) for the conventions and the upstream-sync
 process.
 
 **This file is an index, not a spec.** Each row is one line: what the feature does,
@@ -241,4 +241,4 @@ plain `#if` compile-time flags, not registered.
 - Intentional divergences from upstream inside upstream-owned files are tagged `FORK:`
   (greppable: `grep -rn "FORK:" src include .github`).
 - Changes worth contributing back are tagged `UPSTREAM:`.
-- Prefer a config flag over patching core logic; see `CLAUDE.md` for the full rationale.
+- Prefer a config flag over patching core logic; see [`FORK_CODE.md`](agents/FORK_CODE.md) for the full rationale.

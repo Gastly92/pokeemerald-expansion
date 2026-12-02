@@ -28,7 +28,7 @@ feel winnable and interesting, not frustrating.
 - **[`FRONTIER_ENDLESS.md`](fork-docs/FRONTIER_ENDLESS.md)**: per-facility progress.
   Facilities are converted one at a time; the **Battle Factory** and **Battle Tower**
   are done, and the other five are still stock.
-- **[`CLAUDE.md`](CLAUDE.md)**: conventions and the upstream-sync process.
+- **[`AGENTS.md`](AGENTS.md)**: conventions and the upstream-sync process.
 
 ## Base engine (upstream)
 
