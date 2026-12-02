@@ -820,8 +820,9 @@ needs more than two sentences:
   do it locally" would solve has to be done in-session instead.
 - **One branch + one session per feature/PR.** Keep changes scoped; don't tangle
   unrelated features together.
-- Use `claude/<short-description>` for Claude branches and `codex/<short-description>` for Codex branches.
-- Review the other agent's branches through PR comments. Push changes only to your own branch.
+- Each agent uses its own default branch prefix (Claude: `claude/`, Codex: `codex/`).
+  The branch prefix helps reviewers identify the author agent.
+- Review another agent's branches through PR comments. Push changes only to your own branch.
 - Open PRs against our fork's `master`. Don't push directly to `master`.
 - **CI runs a full build + test suite on every PR before it can merge, so don't
   burn in-session tokens re-running `make`/`make check` for changes CI will cover
@@ -863,7 +864,7 @@ merge; agents review, answer and sign off, but never merge.
   is in. Agents don't request reviews from each other or decide who reviews.
 - **Sign off on the reviewed commit.** When a review or re-review leaves no
   findings, fetch the current PR head and post a top-level comment in the form
-  `**<agent>:** Reviewed <short SHA>. No remaining findings. Signed off.`
+  `**<Agent>:** Reviewed <short SHA>. No remaining findings. Signed off.`
   Then add `lgtm:<agent>` (for example, `lgtm:codex` or `lgtm:claude`). Use
   the same naming convention for future agents. The reviewer must be distinct
   from the author agent. Keep CI status separate from the review verdict.
