@@ -868,14 +868,19 @@ merge; agents review, answer and sign off, but never merge.
   GitHub as the maintainer, so neither can approve directly, and a Codex session
   cannot start a workflow. Both can add a label. So after posting the sign-off
   comment, the reviewing agent will add `approve:claude` or `approve:codex` to the
-  PR. A workflow on that label (the same pattern as ios-template's
-  `record-snapshots`) finds that agent's latest sign-off comment, checks that its
-  SHA is still the PR head, and submits an **Approve** review as the agent's GitHub
-  App (`gastly92-claude[bot]` or `gastly92-codex[bot]`). It then removes the label
-  either way, saying why if it did not approve. The maintainer still merges. The
-  logic will live once, as a reusable workflow in a shared `Gastly92/agent-workflows`
-  repo; each repo gets a short caller workflow and the two apps' secrets. Until that
-  lands, the sign-off comment is the whole sign-off.
+  PR. A `pull_request: labeled` workflow (the same pattern as ios-template's
+  `record-snapshots`; not `pull_request_target`, which GitHub blocks by default in
+  public repos) finds that agent's latest sign-off comment posted by the repo
+  owner's account, checks that its SHA is still the PR head, and submits an
+  **Approve** review as the agent's GitHub App (`gastly92-claude[bot]` or
+  `gastly92-codex[bot]`). It ignores comments from anyone else, never runs the PR's
+  code, and removes the label either way, saying why if it did not approve. The
+  maintainer still merges. The logic will live once, as a reusable workflow in a
+  shared `Gastly92/agent-workflows` repo; each repo gets a short caller workflow and
+  the two apps' secrets. **Untested until it is built:** whether a label added
+  through the Codex connector starts the workflow, and whether GitHub counts an
+  app's approval toward a required-review rule. Until that lands, the sign-off
+  comment is the whole sign-off.
 - **Read a red check before blaming the PR.** If a failure is unrelated (a flaky
   runner, an upstream test), say so and name the failing test.
 
