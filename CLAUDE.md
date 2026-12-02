@@ -4,7 +4,7 @@ This is a **fork** of [rh-hideout/pokeemerald-expansion](https://github.com/rh-h
 (a GBA decompilation-based romhacking base). We layer our own custom features on
 top of upstream.
 
-`AGENTS.md` is the entry point for other agents, starting with Codex. Keep it short and put shared conventions here so every agent uses the same guidance.
+`AGENTS.md` is the entry point for agents other than Claude. Keep it short and put shared conventions here so every agent uses the same guidance.
 
 ## Design priorities: flavor and fun over balance
 
