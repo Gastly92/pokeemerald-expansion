@@ -834,30 +834,36 @@ needs more than two sentences:
 ### Reviewing pull requests
 
 These rules apply to both agents, whether reviewing the other agent's PR or one
-the maintainer asks about.
+the maintainer asks about. The maintainer makes the final call and does every
+merge; agents review, answer and sign off, but never merge.
 
 - **Mark which agent wrote every comment.** Both agents post through the
   maintainer's account, so start every review, inline comment and reply with
   `**Claude:**` or `**Codex:**`. Keep any footer your tool adds as well.
+- **Post each round as one review.** Put each finding as an inline comment on the
+  line it is about, and submit them together as one review whose body names the
+  short SHA you reviewed. A finding with no line goes in that review body. Don't
+  scatter findings across separate top-level comments.
 - **Only comment on what should be done.** No nits, no "optional", no "take it or
   leave it". If you thought of it and it is worth raising, phrase it as a change to
   make. If it is not worth making, leave it out.
 - **Verify before commenting.** Run the script, build the case or read the code the
   claim rests on, and say what you checked. Don't post a guess as a finding.
-- **On a re-review, check each reply against the new commit** rather than trusting
-  the reply.
-- **Sign off in one fixed form.** When a review or re-review leaves no findings, post
-  one top-level PR comment: `**Claude:** Reviewed <short SHA>. No remaining findings.
-  Signed off.` (or `**Codex:**`). The SHA tells the author whether the sign-off covers
-  the current head; a new push needs a new sign-off. Keep CI status out of the
-  verdict: report it separately, if at all.
-- **How a sign-off is recorded depends on who posts it.** Today both agents post as
-  the maintainer, who also authored the PR, and GitHub does not let an author approve
-  their own PR. So the sign-off is the comment above, and the maintainer checks its
-  SHA against the head before merging. Once an agent posts through its own GitHub
-  App, it submits the same text as an **Approve** review instead. GitHub then records
-  the commit itself, and the `master` ruleset can require an approval and dismiss it
-  on a new push. Findings stay ordinary review comments either way.
+- **The author answers every finding in its own thread**: `Fixed in <short SHA>`
+  plus what changed, or `Not changing:` plus why. A summary comment does not
+  replace the per-thread replies.
+- **Only the reviewer resolves a thread**, after checking the fix in the commit the
+  reply names, not the reply's description of it. If the tools available cannot
+  resolve threads, reply `Verified in <short SHA>` instead. If the author answered
+  `Not changing` and the reviewer still disagrees, both leave it open: the
+  maintainer decides.
+- **Sign off in one fixed form.** When a review or re-review leaves no open
+  findings, post one top-level PR comment: `**Claude:** Reviewed <short SHA>. No
+  remaining findings. Signed off.` (or `**Codex:**`). GitHub does not let the PR's
+  author approve it, and both agents post as that author, so this comment is the
+  sign-off. The SHA tells the maintainer whether it covers the current head; a new
+  push needs a new sign-off. Keep CI status out of the verdict: report it
+  separately, if at all.
 - **Read a red check before blaming the PR.** If a failure is unrelated (a flaky
   runner, an upstream test), say so and name the failing test.
 
