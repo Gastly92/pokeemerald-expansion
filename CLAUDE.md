@@ -864,25 +864,28 @@ merge; agents review, answer and sign off, but never merge.
   sign-off. The SHA tells the maintainer whether it covers the current head; a new
   push needs a new sign-off. Keep CI status out of the verdict: report it
   separately, if at all.
-- **Planned: a GitHub approval per agent, started by a label.** Both agents act on
-  GitHub as the maintainer, so neither can approve directly, and a Codex session
-  cannot start a workflow. Both can add a label. So after posting the sign-off
-  comment, the reviewing agent will add `approve:claude` or `approve:codex` to the
-  PR. A `pull_request: labeled` workflow (the same pattern as ios-template's
-  `record-snapshots`; not `pull_request_target`, which GitHub blocks by default in
-  public repos) finds that agent's latest sign-off comment posted by the repo
-  owner's account, checks that its SHA is still the PR head, and submits an
-  **Approve** review as the agent's GitHub App (`gastly92-claude[bot]` or
-  `gastly92-codex[bot]`) pinned to the full head SHA it checked. It then reads the
-  head again and dismisses the approval if a push landed in between; the `master`
-  ruleset also dismisses approvals on a new push. It ignores comments from anyone else, never runs the PR's
-  code, and removes the label either way, saying why if it did not approve. The
-  maintainer still merges. The logic will live once, as a reusable workflow in a
-  shared `Gastly92/agent-workflows` repo; each repo gets a short caller workflow and
-  the two apps' secrets. **Untested until it is built:** whether a label added
-  through the Codex connector starts the workflow, and whether GitHub counts an
-  app's approval toward a required-review rule. Until that lands, the sign-off
-  comment is the whole sign-off.
+- **Planned: the sign-off comment becomes a GitHub approval.** Both agents act on
+  GitHub as the maintainer, so neither can approve directly. A workflow on
+  `issue_comment` (`types: [created]`) will turn each sign-off into an **Approve**
+  review by the agent's own GitHub App (`gastly92-claude[bot]` or
+  `gastly92-codex[bot]`). GitHub always runs that trigger from the default branch, so
+  a PR cannot change the workflow that holds the app keys. It acts only when:
+  - the comment was posted from the repo owner's account and matches the sign-off
+    form exactly (anything else is skipped, so outsiders' comments do nothing);
+  - the reviewing agent differs from the PR's author, read from the branch prefix
+    (`claude/` or `codex/`): an agent never approves its own PR;
+  - the comment's short SHA (7+ characters) is a prefix of the PR's current head.
+
+  It approves that exact full SHA, reads the head again and dismisses the approval
+  if a push landed in between (the `master` ruleset also dismisses approvals on a new
+  push), and otherwise comments why it did not approve. It never runs the PR's code.
+  The maintainer still merges. The logic will live once, as a reusable workflow in a
+  shared `Gastly92/agent-workflows` repo, pinned by commit SHA; each repo gets a
+  short caller workflow and the two apps' secrets. **Untested until it is built:**
+  whether GitHub counts an app's approval toward a required-review rule. Until that
+  lands, the sign-off comment is the whole sign-off.
+- **Flag a sign-off you didn't post.** If a sign-off in your own name appears on a
+  PR you didn't review at that SHA, say so on the PR: something posted it as you.
 - **Read a red check before blaming the PR.** If a failure is unrelated (a flaky
   runner, an upstream test), say so and name the failing test.
 
