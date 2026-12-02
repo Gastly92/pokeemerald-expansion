@@ -205,7 +205,7 @@ BattleFrontier_BattleTowerLobby_EventScript_TryEnterSinglesChallenge::
 .if B_FRONTIER_FORCE_LVL_100
 	@ FORK: B_FRONTIER_FORCE_LVL_100 locks battles to Lv100, so skip the Lv50/Open
 	@ prompt and force Open Level (the attendant just moves forward). Assembler .if,
-	@ not cpp #if — see CLAUDE.md, "Using config flags in scripts".
+	@ not cpp #if — see AGENTS.md, "Using config flags in scripts".
 	setvar VAR_RESULT, FRONTIER_LVL_OPEN
 .else
 	message BattleFrontier_BattleTowerLobby_Text_WhichLevelMode

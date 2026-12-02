@@ -103,7 +103,7 @@ to span all of it.
 
 In `src/data/abilities.h`, add the matching `[ABILITY_X] = { … }` initializer **to the fork
 block at the end of the table**, with a `.name`, `.description`, and `.aiRating`. **Both strings go through `charmap.txt`** — stick to
-ASCII punctuation (no em-dash `—`; see the charmap note in `CLAUDE.md`). Keep the description
+ASCII punctuation (no em-dash `—`; see the charmap note in `AGENTS.md`). Keep the description
 to one short line (it renders in a small box). `aiRating` is a coarse team-building / switch
 heuristic; if the effect lives in the shared damage/type calc (Step 3), the AI already sees the
 real numbers, so this is only a tiebreaker.

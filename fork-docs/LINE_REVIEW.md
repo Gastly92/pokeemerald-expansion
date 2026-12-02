@@ -246,7 +246,7 @@ from the repo root; each carries its usage in a docstring.
   roster"` and `make check TESTS="Innate"` are a build each; running them per
   line burns the budget for no extra signal, and CI runs the full suite on the PR.
 - **Budget context deliberately.** Ten lines is a lot of reading. Grep for the
-  line's rows and read around the hits (per `CLAUDE.md`); don't re-read this
+  line's rows and read around the hits (per `AGENTS.md`); don't re-read this
   rubric or a whole data file once per line.
 
 ### Shipping the batch
@@ -1317,7 +1317,7 @@ filtered tests, and move to the wrap-up.
 ### 1. Apply and verify
 
 - **Build both flag states** for any new/changed config-gated code, per
-  `CLAUDE.md` (Building & testing). Data-only additions to these three files are
+  `AGENTS.md` (Building & testing). Data-only additions to these three files are
   covered by the roster/innate tests; run those filtered
   (`make check TESTS="Frontier extended roster"`, `make check TESTS="Innate"`) and
   let CI run the full suite on the PR.

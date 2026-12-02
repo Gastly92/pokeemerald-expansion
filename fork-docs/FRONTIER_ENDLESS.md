@@ -110,7 +110,7 @@ Numbers in brackets point at the equivalent change in the Tower commit history; 
 ### Script side (`data/maps/BattleFrontier_<Fac>Lobby/scripts.inc`, battle/pre-battle rooms)
 
 Remember: use `.if FLAG` (assembler), never cpp `#if`, for config flags in scripts
-(see CLAUDE.md). The vanilla branch goes in `.else` so syncs stay clean.
+(see AGENTS.md). The vanilla branch goes in `.else` so syncs stay clean.
 
 6. **[Lobby: forced Lv100]** Skip the Lv50/Open `multichoice` under
    `.if B_FRONTIER_FORCE_LVL_100`; force `setvar VAR_RESULT, FRONTIER_LVL_OPEN`
@@ -296,7 +296,7 @@ test in `test/fork/frontier_draft.c`.
    `setvar VAR_0x8005, FRONTIER_PARTY_SIZE`. The script cpp pass leaves `TRUE`
    undefined, so `#if TRUE` → `#if 0` → scripts get 3 while C gets 6 (the picker
    then only lets you choose 3). **Define such flags as a literal `1`/`0`.** See
-   CLAUDE.md, "Using config flags in scripts". Flags only ever read via `.if` or as
+   AGENTS.md, "Using config flags in scripts". Flags only ever read via `.if` or as
    operands can stay `TRUE`/`FALSE`.
 2. **Use `.if`, not cpp `#if`, for config flags inside scripts.** cpp runs before
    the assembler and doesn't define `TRUE`/`FALSE` for the script pass.

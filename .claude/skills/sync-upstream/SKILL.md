@@ -6,9 +6,9 @@ description: Merge rh-hideout/pokeemerald-expansion master into this fork and dr
 # Sync upstream
 
 Merge upstream `master` into the fork and take it all the way to a green
-`make check`. **CLAUDE.md is the reference for *why* each rule exists** (fork
+`make check`. **AGENTS.md is the reference for *why* each rule exists** (fork
 conventions, `FORK:`/`UPSTREAM:` tags, ID spaces, the config system); this skill is
-the *procedure*, in the order it has to happen. Read CLAUDE.md's "Fork & upstream
+the *procedure*, in the order it has to happen. Read AGENTS.md's "Fork & upstream
 sync" sections alongside it — do not duplicate its content here.
 
 Budget honestly: the 1.17.0 sync was 239 commits, 33 conflicted files, 106 conflict
@@ -25,7 +25,7 @@ hunks, and the conflicts were **less than half the work**.
 
 ```bash
 git remote add upstream https://github.com/rh-hideout/pokeemerald-expansion.git  # session-start hook usually did this
-git ls-remote upstream HEAD            # 403 => see CLAUDE.md "Fetching upstream from a web session"
+git ls-remote upstream HEAD            # 403 => see AGENTS.md "Fetching upstream from a web session"
 git rev-parse --is-shallow-repository  # "true" => the next line is mandatory
 git fetch --unshallow --filter=blob:none origin
 git fetch upstream
@@ -81,13 +81,13 @@ alignment can be wrong in files where upstream moved big blocks.
 up (upstream's new block "conflicting" with an unrelated fork line, a function header
 spliced onto another body), use the fork-delta method for that whole file.
 
-Resolution policy, per CLAUDE.md: keep our intentional divergences, take upstream
+Resolution policy, per AGENTS.md: keep our intentional divergences, take upstream
 everywhere else. Before deleting a fork divergence because upstream "fixed it too",
 diff the two over the edge cases ours was written for.
 
 ## 3. The breaks a clean merge hides
 
-Work all of these *after* the markers are gone. CLAUDE.md's "After the merge: what a
+Work all of these *after* the markers are gone. AGENTS.md's "After the merge: what a
 git conflict does *not* tell you" lists the classes with worked examples; the checks:
 
 ```bash
@@ -150,5 +150,5 @@ Either root-cause it or say plainly that you could not, with what you ruled out.
 - In the PR body: the conflicts that produced no marker, the fork features re-hooked,
   and anything left as follow-up.
 - **Feed the sync back into the docs.** Every sync teaches a new failure mode; add it
-  to CLAUDE.md's "After the merge" list with the concrete example, and correct any rule
+  to AGENTS.md's "After the merge" list with the concrete example, and correct any rule
   this sync proved wrong. That is what keeps the next one cheaper.

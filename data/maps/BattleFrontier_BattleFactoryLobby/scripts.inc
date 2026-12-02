@@ -161,7 +161,7 @@ BattleFrontier_BattleFactoryLobby_EventScript_AskTakeChallenge::
 
 BattleFrontier_BattleFactoryLobby_EventScript_TryEnterChallenge::
 	@ FORK: B_FRONTIER_FORCE_LVL_100 locks battles to Lv100, so skip the Lv50/Open
-	@ prompt and force Open Level. (Assembler .if, not cpp #if — see CLAUDE.md,
+	@ prompt and force Open Level. (Assembler .if, not cpp #if — see AGENTS.md,
 	@ "Using config flags in scripts".)
 .if B_FRONTIER_FORCE_LVL_100
 	frontier_set FRONTIER_DATA_LVL_MODE, FRONTIER_LVL_OPEN
