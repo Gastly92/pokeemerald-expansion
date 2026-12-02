@@ -833,13 +833,14 @@ needs more than two sentences:
 
 ### Reviewing pull requests
 
-These rules apply to both agents, whether reviewing the other agent's PR or one
+These rules apply to every agent, whether reviewing another agent's PR or one
 the maintainer asks about. The maintainer makes the final call and does every
 merge; agents review, answer and sign off, but never merge.
 
-- **Mark which agent wrote every comment.** Both agents post through the
+- **Mark which agent wrote every comment.** Agents currently post through the
   maintainer's account, so start every review, inline comment and reply with
-  `**Claude:**` or `**Codex:**`. Keep any footer your tool adds as well.
+  `**<Agent>:**` using your own name (e.g. `**Claude:**` or `**Codex:**`).
+  Keep any footer your tool adds as well.
 - **Post each round as one review.** Put each finding as an inline comment on the
   line it is about, and submit them together as one review whose body names the
   short SHA you reviewed. A finding with no line goes in that review body. Don't
@@ -857,6 +858,8 @@ merge; agents review, answer and sign off, but never merge.
   resolve threads, reply `Verified in <short SHA>` instead. If the author answered
   `Not changing` and the reviewer still disagrees, both leave it open: the
   maintainer decides.
+- **Required reviews.** By default, obtain one sign-off from an agent other than
+  the author, plus any additional reviewers the maintainer requests for the PR.
 - **Sign off on the reviewed commit.** When a review or re-review leaves no
   findings, fetch the current PR head and post a top-level comment in the form
   `**<agent>:** Reviewed <short SHA>. No remaining findings. Signed off.`
