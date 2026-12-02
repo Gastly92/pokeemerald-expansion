@@ -845,7 +845,12 @@ the maintainer asks about.
 - **Verify before commenting.** Run the script, build the case or read the code the
   claim rests on, and say what you checked. Don't post a guess as a finding.
 - **On a re-review, check each reply against the new commit** rather than trusting
-  the reply, and say plainly when everything is addressed.
+  the reply.
+- **Sign off in one fixed form.** When a review or re-review leaves no findings, post
+  one top-level PR comment: `**Claude:** Reviewed <short SHA>. No remaining findings.
+  Signed off.` (or `**Codex:**`). The SHA tells the author whether the sign-off covers
+  the current head; a new push needs a new sign-off. Keep CI status out of the
+  verdict: report it separately, if at all.
 - **Read a red check before blaming the PR.** If a failure is unrelated (a flaky
   runner, an upstream test), say so and name the failing test.
 
