@@ -831,6 +831,36 @@ needs more than two sentences:
   worth the tokens (and even then prefer `make check TESTS="<name>"` over the full
   suite — see Building & testing).
 
+### Reviewing pull requests
+
+These rules apply to both agents, whether reviewing the other agent's PR or one
+the maintainer asks about.
+
+- **Mark which agent wrote every comment.** Both agents post through the
+  maintainer's account, so start every review, inline comment and reply with
+  `**Claude:**` or `**Codex:**`. Keep any footer your tool adds as well.
+- **Only comment on what should be done.** No nits, no "optional", no "take it or
+  leave it". If you thought of it and it is worth raising, phrase it as a change to
+  make. If it is not worth making, leave it out.
+- **Verify before commenting.** Run the script, build the case or read the code the
+  claim rests on, and say what you checked. Don't post a guess as a finding.
+- **On a re-review, check each reply against the new commit** rather than trusting
+  the reply.
+- **Sign off in one fixed form.** When a review or re-review leaves no findings, post
+  one top-level PR comment: `**Claude:** Reviewed <short SHA>. No remaining findings.
+  Signed off.` (or `**Codex:**`). The SHA tells the author whether the sign-off covers
+  the current head; a new push needs a new sign-off. Keep CI status out of the
+  verdict: report it separately, if at all.
+- **How a sign-off is recorded depends on who posts it.** Today both agents post as
+  the maintainer, who also authored the PR, and GitHub does not let an author approve
+  their own PR. So the sign-off is the comment above, and the maintainer checks its
+  SHA against the head before merging. Once an agent posts through its own GitHub
+  App, it submits the same text as an **Approve** review instead. GitHub then records
+  the commit itself, and the `master` ruleset can require an approval and dismiss it
+  on a new push. Findings stay ordinary review comments either way.
+- **Read a red check before blaming the PR.** If a failure is unrelated (a flaky
+  runner, an upstream test), say so and name the failing test.
+
 ### Merging
 
 - **Feature PRs: squash merge.** One clean commit per feature on `master`; drops
