@@ -864,16 +864,18 @@ merge; agents review, answer and sign off, but never merge.
   sign-off. The SHA tells the maintainer whether it covers the current head; a new
   push needs a new sign-off. Keep CI status out of the verdict: report it
   separately, if at all.
-- **Planned: a GitHub approval per agent.** Neither agent can act on GitHub as
-  anyone but the maintainer: a Claude session's GitHub requests are always signed
-  with the maintainer's account, and Codex cloud drops secrets before its agent
-  phase. So after signing off, the reviewing agent will start a workflow with the PR,
-  the SHA and its own name. The workflow checks that the SHA is still the head, then
-  submits an **Approve** review as that agent's GitHub App (`gastly92-claude[bot]`
-  or `gastly92-codex[bot]`). The maintainer still merges. The logic will live once,
-  as a reusable workflow in a shared `Gastly92/agent-workflows` repo; each repo
-  gets a short caller workflow and the two apps' secrets. Until that lands, the
-  sign-off comment is the whole sign-off.
+- **Planned: a GitHub approval per agent, started by a label.** Both agents act on
+  GitHub as the maintainer, so neither can approve directly, and a Codex session
+  cannot start a workflow. Both can add a label. So after posting the sign-off
+  comment, the reviewing agent will add `approve:claude` or `approve:codex` to the
+  PR. A workflow on that label (the same pattern as ios-template's
+  `record-snapshots`) finds that agent's latest sign-off comment, checks that its
+  SHA is still the PR head, and submits an **Approve** review as the agent's GitHub
+  App (`gastly92-claude[bot]` or `gastly92-codex[bot]`). It then removes the label
+  either way, saying why if it did not approve. The maintainer still merges. The
+  logic will live once, as a reusable workflow in a shared `Gastly92/agent-workflows`
+  repo; each repo gets a short caller workflow and the two apps' secrets. Until that
+  lands, the sign-off comment is the whole sign-off.
 - **Read a red check before blaming the PR.** If a failure is unrelated (a flaky
   runner, an upstream test), say so and name the failing test.
 
