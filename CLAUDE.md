@@ -4,10 +4,8 @@ This is a **fork** of [rh-hideout/pokeemerald-expansion](https://github.com/rh-h
 (a GBA decompilation-based romhacking base). We layer our own custom features on
 top of upstream.
 
-`AGENTS.md` is the entry point for agents that read it instead of `CLAUDE.md`. An agent that
-loads its own file by default (Gemini CLI reads `GEMINI.md`) needs that file, or its settings,
-pointed at `AGENTS.md`. Keep `AGENTS.md` short and put shared conventions here so every agent
-uses the same guidance.
+`AGENTS.md` is the entry point for agents that read it. Keep it short and put shared conventions
+here so every agent uses the same guidance.
 
 ## Design priorities: flavor and fun over balance
 
