@@ -836,6 +836,9 @@ needs more than two sentences:
 These rules apply to both agents, whether reviewing the other agent's PR or one
 the maintainer asks about.
 
+- **Mark which agent wrote every comment.** Both agents post through the
+  maintainer's account, so start every review, inline comment and reply with
+  `**Claude:**` or `**Codex:**`. Keep any footer your tool adds as well.
 - **Only comment on what should be done.** No nits, no "optional", no "take it or
   leave it". If you thought of it and it is worth raising, phrase it as a change to
   make. If it is not worth making, leave it out.
