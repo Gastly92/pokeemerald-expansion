@@ -21,7 +21,7 @@
 // scripts would silently see the vanilla 3/4 while C saw 6 (the party picker then
 // only lets you choose 3). Using a literal 1 makes `#if` evaluate the same in the
 // C and script cpp passes; `.if B_FRONTIER_PARTY_SIZE_6V6` still works too (it
-// becomes `.if 1`). See AGENTS.md, "Using config flags in scripts".
+// becomes `.if 1`). See fork-docs/agents/SCRIPTS.md, "Using config flags in scripts".
 #define B_FRONTIER_PARTY_SIZE_6V6   1
 
 // If TRUE, Frontier battles are locked to level 100. For the Battle Factory

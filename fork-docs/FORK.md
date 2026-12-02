@@ -241,4 +241,4 @@ plain `#if` compile-time flags, not registered.
 - Intentional divergences from upstream inside upstream-owned files are tagged `FORK:`
   (greppable: `grep -rn "FORK:" src include .github`).
 - Changes worth contributing back are tagged `UPSTREAM:`.
-- Prefer a config flag over patching core logic; see `AGENTS.md` for the full rationale.
+- Prefer a config flag over patching core logic; see [`FORK_CODE.md`](agents/FORK_CODE.md) for the full rationale.

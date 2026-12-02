@@ -31,7 +31,7 @@
 // Consequence worth knowing before the next flag: this ceiling will drift upward roughly per
 // registered config tag, independent of any AI change. A fork flag that never needs per-test
 // WITH_CONFIG toggling can avoid the cost entirely by living in config/fork.h as a plain
-// compile-time #if instead of being registered (see AGENTS.md, "Define our *own* config flags").
+// compile-time #if instead of being registered (see fork-docs/agents/FORK_CODE.md, "Define our *own* config flags").
 // FORK: catch-up note on this scenario's config-tag +1. #474 registered two config tags, bumped
 // the SMART_TRAINER line above for their cost, and missed that the plain Steven multi scenario
 // crossed the same frame at the same commit -- so master ran one frame over this ceiling from

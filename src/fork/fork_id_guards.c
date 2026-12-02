@@ -5,7 +5,7 @@
 // conflict at all -- which is how AI_FLAG_SMART_SPECIES_LOGIC silently became
 // AI_FLAG_ABILITY_OMNISCIENCE in the 1.17.0 sync.
 //
-// These asserts make the next such collision a build error. See AGENTS.md,
+// These asserts make the next such collision a build error. See fork-docs/agents/FORK_CODE.md,
 // "ID spaces the fork claims", for the allocation rule each one enforces.
 
 #include "global.h"
