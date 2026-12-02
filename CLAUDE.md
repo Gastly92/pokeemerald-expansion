@@ -873,7 +873,9 @@ merge; agents review, answer and sign off, but never merge.
   public repos) finds that agent's latest sign-off comment posted by the repo
   owner's account, checks that its SHA is still the PR head, and submits an
   **Approve** review as the agent's GitHub App (`gastly92-claude[bot]` or
-  `gastly92-codex[bot]`). It ignores comments from anyone else, never runs the PR's
+  `gastly92-codex[bot]`) pinned to the full head SHA it checked. It then reads the
+  head again and dismisses the approval if a push landed in between; the `master`
+  ruleset also dismisses approvals on a new push. It ignores comments from anyone else, never runs the PR's
   code, and removes the label either way, saying why if it did not approve. The
   maintainer still merges. The logic will live once, as a reusable workflow in a
   shared `Gastly92/agent-workflows` repo; each repo gets a short caller workflow and
