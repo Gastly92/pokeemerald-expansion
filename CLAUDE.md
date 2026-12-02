@@ -820,8 +820,9 @@ needs more than two sentences:
   do it locally" would solve has to be done in-session instead.
 - **One branch + one session per feature/PR.** Keep changes scoped; don't tangle
   unrelated features together.
-- Use `claude/<short-description>` for Claude branches and `codex/<short-description>` for Codex branches.
-- Review the other agent's branches through PR comments. Push changes only to your own branch.
+- Each agent uses its own default branch prefix (Claude: `claude/`, Codex: `codex/`).
+  The branch prefix helps reviewers identify the author agent.
+- Review another agent's branches through PR comments. Push changes only to your own branch.
 - Open PRs against our fork's `master`. Don't push directly to `master`.
 - **CI runs a full build + test suite on every PR before it can merge, so don't
   burn in-session tokens re-running `make`/`make check` for changes CI will cover
@@ -833,13 +834,14 @@ needs more than two sentences:
 
 ### Reviewing pull requests
 
-These rules apply to both agents, whether reviewing the other agent's PR or one
+These rules apply to every agent, whether reviewing another agent's PR or one
 the maintainer asks about. The maintainer makes the final call and does every
 merge; agents review, answer and sign off, but never merge.
 
-- **Mark which agent wrote every comment.** Both agents post through the
+- **Mark which agent wrote every comment.** Agents currently post through the
   maintainer's account, so start every review, inline comment and reply with
-  `**Claude:**` or `**Codex:**`. Keep any footer your tool adds as well.
+  `**<Agent>:**` using your own name (e.g. `**Claude:**` or `**Codex:**`).
+  Keep any footer your tool adds as well.
 - **Post each round as one review.** Put each finding as an inline comment on the
   line it is about, and submit them together as one review whose body names the
   short SHA you reviewed. A finding with no line goes in that review body. Don't
@@ -857,39 +859,23 @@ merge; agents review, answer and sign off, but never merge.
   resolve threads, reply `Verified in <short SHA>` instead. If the author answered
   `Not changing` and the reviewer still disagrees, both leave it open: the
   maintainer decides.
-- **Sign off in one fixed form.** When a review or re-review leaves no open
-  findings, post one top-level PR comment: `**Claude:** Reviewed <short SHA>. No
-  remaining findings. Signed off.` (or `**Codex:**`). GitHub does not let the PR's
-  author approve it, and both agents post as that author, so this comment is the
-  sign-off. The SHA tells the maintainer whether it covers the current head; a new
-  push needs a new sign-off. Keep CI status out of the verdict: report it
-  separately, if at all.
-- **Planned: the sign-off comment becomes a GitHub approval.** Both agents act on
-  GitHub as the maintainer, so neither can approve directly. A workflow on
-  `issue_comment` (`types: [created]`) will turn each sign-off into an **Approve**
-  review by the agent's own GitHub App (`gastly92-claude[bot]` or
-  `gastly92-codex[bot]`). GitHub always runs that trigger from the default branch, so
-  a PR cannot change the workflow that holds the app keys. It acts only when:
-  - the comment was posted from the repo owner's account and matches the sign-off
-    form exactly (anything else is skipped, so outsiders' comments do nothing);
-  - the agent named in the sign-off differs from the one the branch prefix names
-    (`claude/` or `codex/`). Both names are claims, not proof, so this is a
-    convention check: it catches an honest self-sign-off, not a deliberate one;
-  - the comment's short SHA (7+ characters) is a prefix of the PR's current head.
-
-  It approves that exact full SHA, reads the head again and dismisses the approval
-  if a push landed in between (the `master` ruleset also dismisses approvals on a new
-  push), and otherwise comments why it did not approve. It never runs the PR's code.
-  It can only tell that a sign-off came from the owner's account, which both agents
-  share; which agent wrote it, or did the review, is never proven. The maintainer
-  still merges. The logic will live once, as a reusable workflow in a
-  shared `Gastly92/agent-workflows` repo, pinned by commit SHA; each repo gets a
-  short caller workflow and the two apps' secrets. **Untested until it is built:**
-  comment delivery from both connectors, whether GitHub accepts and counts an app's
-  approval, dismissal and its failure handling, and pushes around the approval. Until that
-  lands, the sign-off comment is the whole sign-off.
-- **Flag a sign-off you didn't post.** If a sign-off in your own name appears on a
-  PR you didn't review at that SHA, say so on the PR: something posted it as you.
+- **Reviews are started by the maintainer.** The maintainer asks an agent to
+  review a PR from that agent's own session, and tells the author when a review
+  is in. Agents don't request reviews from each other or decide who reviews.
+- **Sign off on the reviewed commit.** When a review or re-review leaves no
+  findings, fetch the current PR head and post a top-level comment in the form
+  `**<Agent>:** Reviewed <short SHA>. No remaining findings. Signed off.`
+  Then add `lgtm:<agent>` (for example, `lgtm:codex` or `lgtm:claude`). Use
+  the same naming convention for future agents. The reviewer must be distinct
+  from the author agent. Keep CI status separate from the review verdict.
+- **Keep sign-offs current.** The sign-off comment names the reviewed commit;
+  the `lgtm:<agent>` label is the at-a-glance marker. When the author pushes new
+  commits, it removes every `lgtm:*` label so a re-review starts clean. A reviewer
+  rechecks the head after adding its label and removes it if the head moved.
+  Report a missing label or permission problem so it can be corrected.
+- **Identify the reviewer.** Agents currently share the maintainer's GitHub
+  account, so the name in the comment and label is a convention. Flag a sign-off
+  in your own name if you did not review that commit.
 - **Read a red check before blaming the PR.** If a failure is unrelated (a flaky
   runner, an upstream test), say so and name the failing test.
 
