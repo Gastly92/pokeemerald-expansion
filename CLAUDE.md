@@ -851,6 +851,13 @@ the maintainer asks about.
   Signed off.` (or `**Codex:**`). The SHA tells the author whether the sign-off covers
   the current head; a new push needs a new sign-off. Keep CI status out of the
   verdict: report it separately, if at all.
+- **How a sign-off is recorded depends on who posts it.** Today both agents post as
+  the maintainer, who also authored the PR, and GitHub does not let an author approve
+  their own PR. So the sign-off is the comment above, and the maintainer checks its
+  SHA against the head before merging. Once an agent posts through its own GitHub
+  App, it submits the same text as an **Approve** review instead. GitHub then records
+  the commit itself, and the `master` ruleset can require an approval and dismiss it
+  on a new push. Findings stay ordinary review comments either way.
 - **Read a red check before blaming the PR.** If a failure is unrelated (a flaky
   runner, an upstream test), say so and name the failing test.
 
