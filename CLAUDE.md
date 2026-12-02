@@ -872,17 +872,21 @@ merge; agents review, answer and sign off, but never merge.
   a PR cannot change the workflow that holds the app keys. It acts only when:
   - the comment was posted from the repo owner's account and matches the sign-off
     form exactly (anything else is skipped, so outsiders' comments do nothing);
-  - the reviewing agent differs from the PR's author, read from the branch prefix
-    (`claude/` or `codex/`): an agent never approves its own PR;
+  - the agent named in the sign-off differs from the one the branch prefix names
+    (`claude/` or `codex/`). Both names are claims, not proof, so this is a
+    convention check: it catches an honest self-sign-off, not a deliberate one;
   - the comment's short SHA (7+ characters) is a prefix of the PR's current head.
 
   It approves that exact full SHA, reads the head again and dismisses the approval
   if a push landed in between (the `master` ruleset also dismisses approvals on a new
   push), and otherwise comments why it did not approve. It never runs the PR's code.
-  The maintainer still merges. The logic will live once, as a reusable workflow in a
+  It can only tell that a sign-off came from the owner's account, which both agents
+  share; which agent wrote it, or did the review, is never proven. The maintainer
+  still merges. The logic will live once, as a reusable workflow in a
   shared `Gastly92/agent-workflows` repo, pinned by commit SHA; each repo gets a
   short caller workflow and the two apps' secrets. **Untested until it is built:**
-  whether GitHub counts an app's approval toward a required-review rule. Until that
+  comment delivery from both connectors, whether GitHub accepts and counts an app's
+  approval, dismissal and its failure handling, and pushes around the approval. Until that
   lands, the sign-off comment is the whole sign-off.
 - **Flag a sign-off you didn't post.** If a sign-off in your own name appears on a
   PR you didn't review at that SHA, say so on the PR: something posted it as you.
