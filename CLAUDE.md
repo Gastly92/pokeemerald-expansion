@@ -858,20 +858,19 @@ merge; agents review, answer and sign off, but never merge.
   resolve threads, reply `Verified in <short SHA>` instead. If the author answered
   `Not changing` and the reviewer still disagrees, both leave it open: the
   maintainer decides.
-- **Required reviews.** By default, obtain one sign-off from an agent other than
-  the author, plus any additional reviewers the maintainer requests for the PR.
+- **Reviews are started by the maintainer.** The maintainer asks an agent to
+  review a PR from that agent's own session, and tells the author when a review
+  is in. Agents don't request reviews from each other or decide who reviews.
 - **Sign off on the reviewed commit.** When a review or re-review leaves no
   findings, fetch the current PR head and post a top-level comment in the form
   `**<agent>:** Reviewed <short SHA>. No remaining findings. Signed off.`
   Then add `lgtm:<agent>` (for example, `lgtm:codex` or `lgtm:claude`). Use
   the same naming convention for future agents. The reviewer must be distinct
   from the author agent. Keep CI status separate from the review verdict.
-- **Keep sign-offs current.** Labels are a visible indicator; the sign-off
-  comment identifies the reviewed commit. After pushing changes, the author
-  removes all `lgtm:*` labels and requests review again. Before reporting a PR
-  ready to merge, the author checks each required sign-off SHA against the
-  current PR head. A mismatch requires a new review and sign-off. Reviewers
-  should recheck the head after adding a label and remove it if the head moved.
+- **Keep sign-offs current.** The sign-off comment names the reviewed commit;
+  the `lgtm:<agent>` label is the at-a-glance marker. When the author pushes new
+  commits, it removes every `lgtm:*` label so a re-review starts clean. A reviewer
+  rechecks the head after adding its label and removes it if the head moved.
   Report a missing label or permission problem so it can be corrected.
 - **Identify the reviewer.** Agents currently share the maintainer's GitHub
   account, so the name in the comment and label is a convention. Flag a sign-off
