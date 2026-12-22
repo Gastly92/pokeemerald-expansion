@@ -125,7 +125,7 @@ and never reports a conflict on it. If the driver is *not* set, git just falls
 back to a normal merge for that file (no worse than any other conflict). To add
 another fork-owned file to this scheme, list it in `.gitattributes` with
 `merge=ours` — only for files upstream *also* edits; new fork-only files (like
-`fork-docs/FORK.md`, `AGENTS.md`, `CLAUDE.md`, `REVIEWING.md`) never conflict and don't need it.
+`fork-docs/FORK.md`, `AGENTS.md`, `CLAUDE.md`, `REVIEWING.md`, `WORKFLOW.md`) never conflict and don't need it.
 
 ## After the merge: what a git conflict does *not* tell you
 

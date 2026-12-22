@@ -9,6 +9,7 @@ imports it for Claude. Some notes name Claude Code's tools, slash commands and s
 use the equivalents in your own session.
 
 **For any pull request work, follow [REVIEWING.md](REVIEWING.md):** @REVIEWING.md
+**When authoring a pull request, follow [WORKFLOW.md](WORKFLOW.md):** @WORKFLOW.md
 Detailed references live in `fork-docs/agents/`; see "Reference docs" below for which to read when.
 
 ## Design priorities: flavor and fun over balance
@@ -144,11 +145,11 @@ needs more than two sentences:
   worth the tokens (and even then prefer `make check TESTS="<name>"` over the full
   suite — see Building & testing).
 
-### Reviewing pull requests
+### Reviewing and authoring pull requests
 
-Follow [REVIEWING.md](REVIEWING.md). It is an identical copy of the master in
-`Gastly92/agent-city`. Don't edit it here: change the master there first, then copy it into
-every repo that uses it.
+Follow [REVIEWING.md](REVIEWING.md) for all pull request work and [WORKFLOW.md](WORKFLOW.md)
+when authoring one. Both are identical copies of the masters in `Gastly92/agent-city`. Don't
+edit them here: change the master there first, then copy it into every repo that uses it.
 
 ### Merging
 
