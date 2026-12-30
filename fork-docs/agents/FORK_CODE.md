@@ -104,6 +104,11 @@ for code that iterates abilities.
 Where a collision would otherwise be silent, add a `STATIC_ASSERT` so the next one is a
 build error instead — `src/fork/fork_id_guards.c` holds these.
 
+- [ ] **Outstanding (code follow-up): update the AI-flag guards.** They still compare against
+  bit 36 (`AI_FLAG_MOVE_OMNISCIENCE`), but upstream's highest is now bit 37
+  (`AI_FLAG_DEEP_PARTNER_THINKING`). Nothing collides today. Repoint them and the comment
+  above them, then delete this item.
+
 ## Fork-owned code lives under `fork/`
 
 Just like our docs live under `fork-docs/`, our **net-new code files** live under a

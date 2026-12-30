@@ -141,15 +141,16 @@ Everything in "Do this" still applies **per line**, at the same depth.
 - **The pools.** Innates come from `sImplementedInnates[]`
   (`test/fork/innate_abilities.c`); don't wire new abilities in a line review. An
   override must be a **never-an-innate** ability (one *off* that list), because an
-  ability that can be an innate is given as one; `sReservedAbilities[]` (Illusion)
-  belongs to its own line only. Wiring a new innate can invalidate an existing
+  ability that can be an innate is given as one; `sReservedAbilities[]` (Illusion,
+  Protosynthesis, Quark Drive) belong to their own lines only. Wiring a new innate can invalidate an existing
   override, so converting the line you touch is in scope for Step 2. Only repurpose
-  a *real* slot that's redundant and not test-pinned; filling an empty slot is always
+  a *real* slot that's redundant; filling an empty slot is always
   safe.
 - **Flavor test — count the canon users first** (group `.abilities` across
-  `src/data/pokemon/species_info/*.h`). **One user = a signature**, welded to that
-  creature's design; giving it away is inventing, not borrowing (Berserk→Drampa,
-  Dragon's Maw→Regidrago). **Many users = read the family** and check the species
+  `src/data/pokemon/species_info/*.h`). **One user = a signature** (Berserk→Drampa,
+  Dragon's Maw→Regidrago). That is **not a veto**: strong flavor evidence, from the dex
+  or a cited media action, may justify borrowing one, and the PR body names the canon
+  owner. Structural exclusions (never-an-innate, reserved) still bind. **Many users = read the family** and check the species
   belongs in it (Moxie's 16 are all swaggering predators; Keen Eye's 41 are all
   birds and sharp-eyed watchers). Never reverse-engineer flavor from mechanics — a
   dex line sharing a *word* isn't grounding ("blazes when enraged" is a mood
@@ -169,8 +170,8 @@ Everything in "Do this" still applies **per line**, at the same depth.
   the tool did not show you**, and **cite a specific action, not a vibe**. Flagging recall
   is the price of using media evidence, not a reason to avoid it — citing media only
   to *reject* a candidate is the tell that the honesty requirement has turned into an
-  incentive to omit. The canon-user count is still the gate — media evidence picks
-  *which* ability fits, and never licenses a 1-user signature.
+  incentive to omit. The canon-user count tells you what you are
+  borrowing: a one-user signature needs a strong flavor case, not a passing mention.
 - **An override adds to a species' usable pick, never displaces it.** If a vanilla
   slot holds a never-an-innate ability the species doesn't carry innately, that
   slot stays, and at least one frontier set runs it, unless the ability is on
@@ -220,8 +221,8 @@ Everything in "Do this" still applies **per line**, at the same depth.
   if it reads as this creature. Don't check `all_learnables.json` / level-up /
   teachable sets to validate a pick, and never drop a flavorful move because it
   isn't learnable. (Browsing the learnset for *ideas* is fine — treating a miss as a
-  veto is not.) Contrast the innate rule above, where the canon-user count really is
-  the gate. **The gate usually bites at generation, not veto:** you never open a
+  veto is not.) Innates differ: there the canon-user count is a
+  required check. **The learnset gate usually bites at generation, not veto:** you never open a
   learnset, you just never *think* of the moves outside it. Generate from the dex
   text and the design — "what does this creature DO?" — then find moves to match,
   freely including **other species' signature moves**. If you're about to conclude a

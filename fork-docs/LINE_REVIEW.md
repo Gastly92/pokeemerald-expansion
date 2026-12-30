@@ -127,7 +127,7 @@ usage in a docstring.
 | `lines.py FIRST LAST` | the evolutionary lines a dex range covers |
 | `line.py NAME…` | the innate row, override rows and every frontier set for a species |
 | `dex.py NAME…` | types, base stats, canon abilities and the `.description` to quote |
-| `users.py ABILITY…` | the canon users of an ability — the Step 1 signature gate |
+| `users.py ABILITY…` | the canon users of an ability — the Step 1 signature check |
 | `inn.py SPECIES… ABILITY…` | add innates to existing rows, keeping them alphabetical |
 | `addset.py NAME` | insert a new frontier set after that species' last one |
 | `smogon.py NAME…` | Smogon's published sets for a species and its formes, every generation and format (`python3 -I`; fetched from data.pkmn.cc and cached) |
@@ -258,8 +258,9 @@ For each species/form in the line:
      normal line, and silence counts as having skipped the pass. The note is a
      **required field in every per-line PR section** (see "Write the PR body").
 
-   The canon-user count is still the gate: media evidence tells you *which* ability
-   expresses the creature; it doesn't by itself license borrowing a signature.
+   The canon-user count still applies: it tells you when the pick is a signature. Strong
+   evidence from the dex or a cited media action may justify borrowing one, as long as the
+   PR body names the canon owner. Structural exclusions still bind.
 3. **A line with NO row has a signature.** The cause is structural: **the species'
    only canon abilities are all never-an-innate** (Kecleon, Mimikyu, Minior, Silvally
    and most others), so there was nothing to seed a row from. Build the row from
@@ -406,7 +407,7 @@ frontier set can run a genuine second trait alongside the innates. For the line:
 game if it reads as this creature: a signature move, a coverage move, a lore gimmick.
 Don't check `all_learnables.json`, the level-up tables or the teachable sets to validate
 a pick; a miss there is **not** a reason to drop it. (Browsing them for ideas is fine.)
-Sets need not be competitive. Contrast Step 1, where the canon-user count *is* the gate.
+Sets need not be competitive. Step 1 differs: there the canon-user count is a required check.
 
 **The failure that actually happens is at GENERATION, not veto:** you never *think* of
 the moves outside the learnset. The tell is a proposal that reads like the species'
@@ -416,7 +417,7 @@ species' kit is never narrow — the whole move list is available to every set.*
 **Generate from the creature, not from its moveset.** Read the dex `.description`, the
 design and the wider media, ask *what does this thing actually do*, and only then look
 for moves that match, including **other species' signature moves**, which are often the
-best-written expression of a concept (the signature gate applies to abilities only).
+best-written expression of a concept (the signature check applies to abilities only).
 From the Beedrill pass, none of it in Beedrill's learnset: *"if angered, they will attack
 in a swarm"* is **Attack Order**; *"extremely territorial… no one should ever approach its
 nest"* is an ambusher's **First Impression**.
