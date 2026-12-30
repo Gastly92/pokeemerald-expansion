@@ -1,9 +1,8 @@
 # The in-battle INFO viewer (`B_FRONTIER_BATTLE_INFO`)
 
 In Frontier facilities the bag is disabled, so its action slot is dead space. This
-fork turns it into **INFO**: a read-only reference screen showing field
-state, both sides' conditions and stat changes, a log of every move used and its damage, an at-a-glance overview of every seen mon (speed tier, types, HP), and the
-foe's revealed party data and innates, and both sides' base stats.
+fork turns it into **INFO**: a read-only reference screen for everything the player can
+legitimately know about the battle (see [the pages](#the-eight-pages)).
 
 Its whole design problem is **what the player is allowed to know**. The battle engine
 holds far more about the foe than the player has witnessed, and most of the code here
@@ -31,8 +30,8 @@ menu (`CB2_OpenBattleInfoFromPartyMenu` / `CB2_ReturnToPartyMenuFromBattleInfo` 
 `src/party_menu.c`, gated on `ShouldReplaceBagWithInfo()`).
 While the viewer is open from the party menu, the party stays in **field order** (the order
 `gBattlerPartyIndexes` indexes); it goes back into the menu's own order only when the menu
-reopens. The menu's order drifts from field order as you switch, so reading the party in menu
-order showed the wrong mon in the `Switch:` row and on the Base Stats bench.
+reopens. Reading the party in menu order shows the wrong mon in the `Switch:` row and on the
+Base Stats bench.
 
 Opening it **does not consume the turn** — it reuses the `B_ACTION_DEBUG` controller
 path.
@@ -81,9 +80,8 @@ the page that actually drives a turn decision. The Battle Log follows it as page
 
 The last-viewed page and foe index persist across re-opens **within a battle only**.
 They live in `gBattleStruct->infoViewerPage` / `infoViewerFoeIndex`, which is
-zero-allocated each battle, specifically so the position resets to Speed Tiers / foe 0
-rather than carrying a stale foe tab forward. A file static did carry it, and could
-land on a previous battle's foe index — showing an unrevealed slot.
+zero-allocated each battle. Don't move them to a file static: that carries a stale foe
+index into the next battle and shows an unrevealed slot.
 
 The restored page is clamped against `InfoPageCount()` on open, since
 `FEATURE_INNATE_ABILITIES` is runtime-toggleable and a saved position on the Innates
@@ -93,10 +91,8 @@ page must not survive the feature being turned off.
 
 Titled `SPEED TIERS` on screen; still `INFO_PAGE_OVERVIEW` / `DrawOverviewPage` in code.
 
-The page every turn starts from: each seen mon's speed tier, types and HP on one screen. It
-used to be called *Speed Tiers*, and speed is still what orders it. The point of the speed
-half is to let the player place a foe on the speed tier **without knowing its exact spread**,
-using only what is derivable from public data.
+The page every turn starts from. It lets the player place a foe on the speed tier
+**without knowing its exact spread**, using only what is derivable from public data.
 
 **The page is one column in turn order**, your active mons and every seen foe together. A foe
 **above** one of your rows can act before that mon; a foe **below** it cannot. There are no
@@ -124,9 +120,8 @@ You: Dragapult  300                      HP 100%
 The list includes **benched and fainted** foes, priced as if they came in now, so the page
 doubles as the speed tier for switching (and a fainted foe can come back through Revival
 Blessing). The foes **on the field** get a `▶` before their name (every row reserves its
-width, so names stay aligned), so the ones you are actually facing stand out even after a lot of
-switching. A glyph, not a colour, so it reads for colour-blind players too. Dimming the other
-rows was tried first and read badly on the lavender backdrop, with or without a text shadow.
+width, so names stay aligned). A glyph, not a colour or dimmed rows, so it reads for
+colour-blind players and on the lavender backdrop.
 
 **Opened from the party menu (SELECT), the cursor's mon gets a `Switch:` row**, placed in the
 column the same way as your active rows, so you can see who could move before it without going
@@ -143,8 +138,8 @@ slots wide even for a mono-type so the names line up). They show the displayed s
 types, which is what the Foe page's type line says, so a disguised Zoroark shows its
 disguise. Once the foe has Terastallized they show its Tera type alone; Tera Stellar keeps
 the species' types, as it does defensively. Battle-time type changes (Soak, Roost, Burn Up)
-are not tracked, matching the Foe page. The icons replace the old `Foe N:` party-slot label.
-That label only ever helped find the mon's Foe page tab, and the row could not fit both.
+are not tracked, matching the Foe page. There is no `Foe N:`
+party-slot label; the row cannot fit both.
 Your own rows carry no icons, since you know your own types.
 
 **Foe rows show a range, `min-max`, starting from base stats** at the foe's known
@@ -201,13 +196,11 @@ view of the foe, so a hidden Light Metal or Float Stone never decides it. With t
 tie on every rung (in practice a mirror match at the same HP%), the foe counts as able to move
 first.
 
-**Why turn order, not a number comparison.** The page used to compare raw Speed with `▲`/`▼`
-glyphs and printed a `TRICK ROOM` title marker, because under Trick Room `▼` silently meant "you
-move last". Ordering the rows by turn order removes both: nothing on the page changes meaning
-with the field, and the same column answers the question asked every turn.
+**Why turn order, not a number comparison.** Comparing raw Speed needs markers whose
+meaning silently flips under Trick Room. Ordering the rows by turn order means nothing on
+the page changes meaning with the field.
 
-Code: `DrawOverviewPage` / `GetFoeOverviewTypes` / `GetFoeSpeedRange` / `ApplyKnownSpeedModifiers` / `FoeMayActBefore` / `GetSwitchCandidateSpeed`,
-with `CalcSpeedBound` mirroring `CalculateMonStats`. Tests: `test/fork/frontier_battle_info_speed.c`, `test/fork/frontier_battle_info_types.c`.
+`CalcSpeedBound` mirrors `CalculateMonStats`. Tests: `test/fork/frontier_battle_info_speed.c`, `test/fork/frontier_battle_info_types.c`.
 
 ## Reveal gating — the part that keeps breaking
 
@@ -223,24 +216,19 @@ instead:
 | Ability | `gBattleStruct->infoAbilityRevealed`, set in `RecordAbilityBattle` |
 | Held item | `gBattleStruct->infoItemRevealed`, set in `RecordItemEffectBattle` + the visible-removal sites below |
 
-### The two "Prankster" bugs
+### Two rules that keep the AI from leaking
 
-Both were leaks through the AI, and both fixes must stay:
+Break either one and foes start displaying abilities the player never saw (the symptom was
+"Prankster" at battle start, recorded by `GetBattleMovePriority` while the AI computed turn
+order).
 
 1. **Reveals only fire while a turn is actually executing.** `BattleInfoCanRevealNow()`
    skips the reveal when `gAiLogicData->aiCalcInProgress` is set, so the AI's
-   *speculative* move evaluation cannot reveal the foe's ability or item before the
-   player has seen it. Without this gate the foe's ability read **"Prankster"** at
-   battle start and on every switch-in, because `GetBattleMovePriority`'s Prankster
-   check records through this path for every status move while the AI computes turn
-   order.
+   *speculative* move evaluation cannot reveal anything.
 2. **The displayed ability comes from a reveal-time snapshot**,
-   `gBattleStruct->infoRevealedAbility[side][slot]`, written under the same gate — *not*
-   from `gAiPartyData->mons[].ability`. That live model is freely overwritten by the
-   AI's speculative move/switch evaluation (a benched Prankster mon simulated in the
-   active slot records Prankster onto it) while the already-set reveal bit stays put —
-   which made a foe whose Intimidate fired at battle start still display as
-   **"Prankster"**.
+   `gBattleStruct->infoRevealedAbility[side][slot]`, written under the same gate, *not*
+   from `gAiPartyData->mons[].ability`. The AI's switch evaluation overwrites that live
+   model freely while an already-set reveal bit stays put.
 
 ### Item reveal sites
 
@@ -398,10 +386,8 @@ The same split the Speed Tiers page draws.
 **The two resolutions cannot drift**, because the pick that decides *which* Mega goes
 through one function. `FindMegaStoneForStats` (`include/fork/free_gimmicks.h`) chooses the
 form from a mon's Attack/Sp. Atk, and both the live form change
-(`GetBattleFormChangeTargetSpecies`) and this page's benched projection call it. It used
-to be `GetMegaStoneForBattler` in `src/battle_util.c`, reading `gBattleMons` directly;
-it moved to a fork header — as a `static inline`, so both callers keep inlining it —
-because a benched party mon has no `gBattleMons` entry.
+(`GetBattleFormChangeTargetSpecies`) and this page's benched projection call it. It takes
+stats rather than a battler because a benched mon has no `gBattleMons` entry.
 
 ### Reveal gating
 
@@ -436,18 +422,15 @@ because a benched party mon has no `gBattleMons` entry.
   rather than every active one is what buys the headroom. A sweep in
   `test/fork/frontier_battle_info_reveal.c` fails if any species declares more reachable
   forms than the cap, because the fix there is to rework the layout, not to silently drop
-  a form the player can be hit by. The label column was measured against every species
-  name in the dex (widest: `Foe Brambleghast`, 77px of 78), so nothing clips; the
-  clip-to-fit path in `PrintRowLabel` is a safety net for future data and only ever
-  shortens a *name*, never drops a row.
+  a form the player can be hit by. The label column fits every species name in the dex;
+  `PrintRowLabel`'s clip-to-fit path is a safety net that only ever shortens a *name*,
+  never drops a row.
 
 ## The Innates page
 
-Innates used to be spelled out inline on the Foe page's Ability row, as
-`Magnet Pull (+Levitate, Sturdy)`. That row could not hold them: species in this fork
-carry up to **eight** innates, which is ~120 characters of ability names against a
-64-byte `line` buffer and a 224px window — so a full list both **smashed the stack
-buffer** and ran off the right edge. It is now its own page.
+A separate page because the list does not fit on the Foe page: species carry up to
+**eight** innates, which would overflow both the Ability row's 64-byte `line` buffer and
+the window.
 
 - **It sits directly after the Foe page and shares `tFoeIndex`**, so `<>` cycles mons
   here too and one L/R step from a mon's Foe page lands on that same mon's innates.
@@ -483,12 +466,6 @@ buffer** and ran off the right edge. It is now its own page.
 The full-width window's char block is nearly full, so **the frame is drawn on its own
 BG**, with a heap tilemap buffer freed on close — a static buffer would grow EWRAM into
 the heap.
-
-## Upstream footprint
-
-Small and `FORK:`-tagged: the player controller, `RecordAbilityBattle` /
-`RecordItemEffectBattle`, the move-use site, the item reveal/removal sites, and one
-menu-label string.
 
 ## Known limitations
 

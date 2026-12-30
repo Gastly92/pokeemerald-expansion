@@ -7,24 +7,12 @@ slot. This doc is the extension playbook; the in-code comments (`src/data/abilit
 hooks in `src/battle_util.c`, `src/fork/type_affinity.c`) stay the source of truth for exact
 semantics.
 
-The worked example throughout is the **Affinity** family — the fork's first custom ability
-mechanic — whose members are **`Psychic Affinity`** (a latent Psychic type in battle, on
-**Butterfree**) and **`Water Affinity`** (a latent Water type, on **Lugia**). The second member
-cost four lines of engine code: the family's machinery is shared, so [adding
-one](#adding-a-family-member) is a data change.
-
-A second worked example, **`Halo`** (assigned to **Clefable**), is written up in its own
-[case study](#case-study-halo) below. It is worth reading alongside Affinity because it shows
-a different shape of effect: where an Affinity ability changes only its *holder*, Halo is an
-**aura** whose effect applies to every battler on the field, and where Affinity pays for
-itself with a type weakness, Halo pays for itself in **PP**.
-
-A third, **`Rekindle`** (an innate of Charizard and other Fire lines), is the
-exception to the design rule below: it has no downside and was built to be an
-**innate**. See its [case study](#case-study-rekindle). A fourth, **`Willpower`**
-(Stamina's Sp. Def twin, an innate of Azelf and the Medicham line), was built the same way; see its
-[case study](#case-study-willpower). A fifth, **`Pacify`** (Intimidate's Sp. Atk twin, an innate of
-Sylveon), followed; see its [case study](#case-study-pacify).
+Two shapes to compare before designing one: the [Affinity family](#case-study-the-affinity-family)
+(the worked example in the recipe) changes only its *holder* and pays with a type weakness, while
+[Halo](#case-study-halo) is an **aura** over every battler and pays in **PP**. Rekindle, Willpower,
+Pacify, Psybubble, Mythical and Legendary were built as **innates** instead, and Escalate for the
+override table; each has a case study below. Who carries what is in
+`src/fork/species_ability_overrides.c` and [`INNATE_ABILITIES.md`](INNATE_ABILITIES.md).
 
 ## Design first: is this an ability, or an innate?
 
@@ -61,23 +49,16 @@ separate block based at `FORK_ABILITY_BASE` (400)**, appended after that count i
 `include/constants/abilities.h`, with matching `gAbilitiesInfo[]` rows in a block at the end
 of `src/data/abilities.h`.
 
-This used to be the opposite advice: the fork squatted on upstream's reserved numeric
-placeholders (`ABILITY_314`, `ABILITY_317`) and on the next free slot, on the theory that it
-kept `ABILITIES_COUNT` small. That was wrong. Upstream allocates **upward** and fills its own
-placeholders, so every one of those ids was on a collision course — and in the 1.17.0 sync
-`ABILITY_AURA_GUARD` took 319, one slot below us. Squatting bought a smaller `ABILITIES_COUNT`
-and paid for it with a guaranteed conflict every single sync.
-
-The block costs 2,212 bytes of zeroed ROM for the gap (28 bytes per `gAbilitiesInfo` entry ×
-79 unused slots) and no RAM. That is the whole price, and it buys a region that upstream can
-never reach into.
+**Never put a fork ability on one of upstream's `ABILITY_NNN` placeholders or its next free
+slot.** Upstream allocates upward and fills its own placeholders, so either one is a guaranteed
+sync conflict. The gap costs a little zeroed ROM and no RAM.
 
 Two consequences worth knowing:
 
 - **`gAbilitiesInfo[]` is sparse.** Entries between `ABILITIES_COUNT_GEN9` and the fork block
   are zeroed, so `.description` is `NULL` there. Anything that *iterates* the ability space
-  (rather than indexing a known ability) must skip empty entries — `test/text.c` is the only
-  place that does today.
+  (rather than indexing a known ability) must skip empty entries, as
+  `test/text.c` does.
 - **`src/fork/fork_id_guards.c` watches the base.** `UpstreamAbilitiesReachedForkBlock` fails
   the build if upstream's run ever grows as far as `FORK_ABILITY_BASE`. If that fires, raise
   the base — never renumber back down into upstream's range.
@@ -226,10 +207,9 @@ Once the machinery exists a new member is a data change — this is exactly what
 
 **Picking holders.** An Affinity is a trade, so it should land on species whose flavour asks
 for the type *and* whose learnset can cash the STAB — that's what makes the added weaknesses a
-choice rather than a tax. Water Affinity's six holders are all sea-dwellers that aren't
-officially Water: **Lugia** (guardian of the sea), **Masquerain** (Surskit loses its Water half
-on evolution), **Beartic** (swims the frigid seas), **Dhelmise** (a sunken anchor in seaweed),
-**Cursola** (coral) and **Cetitan** (a whale).
+choice rather than a tax. Water Affinity's holders are all sea-dwellers that aren't officially
+Water, such as **Lugia** (guardian of the sea), **Dhelmise** (a sunken anchor) and **Cursola**
+(coral).
 
 ## Scope / known limitations
 
@@ -244,8 +224,7 @@ on evolution), **Beartic** (swims the frigid seas), **Dhelmise** (a sunken ancho
 
 ## Case study: Halo
 
-**`Halo`** (`ABILITY_HALO`, on **Clefable**) is the fork's second custom ability, and it is
-deliberately a different *shape* from Affinity — worth reading as a contrast.
+**`Halo`** (`ABILITY_HALO`) is a chosen ability, deliberately a different *shape* from Affinity.
 
 > While a Halo holder is on the field, **no single hit may take more than
 > `HALO_DAMAGE_CAP_PERCENT`% (40) of its target's max HP** — for *every* battler present, foes,
@@ -275,13 +254,9 @@ At +1 PP the holder's effective PP is halved, which matters most where it should
 recovery move has 5 base PP (8 with PP Ups), so a Halo'd staller gets **4 heals, not 8**. The
 cap stops it being burst down; the PP tax puts it on a clock.
 
-**One hook each.** The clamp is the last step of `ApplyModifiersAfterDmgRoll()`
-(`src/battle_util.c`), which both the live calc and the AI's simulation
-(`AI_ApplyModifiersAfterDmgRoll`, `src/battle_ai_util.c`) funnel through — so the AI predicts
-capped damage for free, exactly as Affinity gets correct AI type reads for free. The PP tax is
-one clause in the existing `ppToDeduct` accumulator (`src/battle_move_resolution.c`), stacking
-additively with Pressure and the paralysis tax. A switch-in popup + *"A halo appears above
-{mon}!"* (`STRINGID_HALOAPPEARED`, `BattleScript_HaloActivates`) announces it.
+**Hooks.** The clamp is the last step of `ApplyModifiersAfterDmgRoll()` (`src/battle_util.c`),
+which both the live calc and the AI's simulation funnel through, so the AI predicts capped damage
+for free. The PP tax stacks additively with Pressure and the paralysis tax.
 
 **Deliberate exemptions — both are counterplay, not oversights:**
 
@@ -296,43 +271,33 @@ additively with Pressure and the paralysis tax. A switch-in popup + *"A halo app
 the aura ends when the holder leaves the field, like Cloud Nine or Fairy Aura.
 
 **Assignment: Mega Clefable and Wigglytuff.** Mega Clefable takes it on **all three**
-`SPECIES_CLEFABLE_MEGA` slots (base Clefable is untouched and keeps its slot-1 Magic Bounce
-override); **Wigglytuff** takes it on slot 0 alone, replacing a redundant Cute Charm.
+`SPECIES_CLEFABLE_MEGA` slots and base Clefable never has it; **Wigglytuff** takes it on slot 0
+alone, replacing a redundant Cute Charm.
 
-The two are deliberately different shapes, and the contrast is the thing to understand. Mega
-Clefable needs all three slots because of the transformation mechanic below; Wigglytuff has no
-Mega, so one slot is enough and its Factory sets name Halo directly. That also makes Wigglytuff
-the **first unconditional Halo** — Mega Clefable must win the one-gimmick-per-trainer slot to
-get its aura, while Wigglytuff has it from turn one of every battle — and the first roster set
-anywhere to actually select the ability. Weigh that before adding a third non-Mega holder.
+Wigglytuff has no Mega, so one slot is enough and its Factory sets name Halo directly. That makes
+it an **unconditional Halo**, up from turn one of every battle, while Mega Clefable must win the
+one-gimmick-per-trainer slot first. Weigh that before adding another non-Mega holder.
 
-This is worth understanding, because it is a pattern future abilities can reuse. Factory sets
-are authored on the *base* species, so a Clefable set selects Magic Bounce (its only real,
-non-innate slot — slots 0 and 2 are Cute Charm and Unaware, both innates, and a set may not
-name an ability the species already has innately). On Mega Evolving, `abilityNum` is preserved
-and re-resolved against the new species (`CopyMonAbilityAndTypesToBattleMon`), so whichever
-slot the set picked lands on Halo — which is why **all three** Mega slots carry it. Nothing is
-lost in the swap either: Magic Bounce is an *innate* on the Mega form, so a transformed
-Clefable keeps it while gaining Halo as its chosen ability.
+Mega Clefable needs all three slots because of a pattern future abilities can reuse. Factory sets
+are authored on the *base* species, so a Clefable set names Clefable's own chosen ability. On Mega
+Evolving, `abilityNum` is preserved and re-resolved against the new species
+(`CopyMonAbilityAndTypesToBattleMon`), so **all three** Mega slots carry Halo and whichever slot the
+set picked lands on it.
 
 The trade-off is deliberate. On Clefable, Halo is **upside on transformation** rather than a
-turn-one trait,
-and under `FEATURE_FREE_GIMMICKS` a given mon often will not Mega (see the free-gimmicks note in
-[`LINE_REVIEW.md`](LINE_REVIEW.md)). That is the cost of keeping the base form's identity
-intact; in exchange the aura reads as something the creature *ascends* into. Note this is not
-the same failure mode as an ability that is inert for a given moveset — when Halo does come up
-it works regardless of what the set is holding or clicking.
+turn-one trait, and a given mon often will not Mega (see the free-gimmicks note in
+[`LINE_REVIEW.md`](LINE_REVIEW.md)). That is the cost of keeping the base form's identity intact;
+in exchange the aura reads as something the creature *ascends* into.
 
 Covered by `test/battle/ability/halo.c`.
 
 **Halo is a shared ability, not a family** — it takes no parameter, so other gentle/"cute"
 species (Togekiss, Comfey, Blissey, Audino, Sylveon, Alcremie) can simply be given the same
-ability rather than a variant of it. Wigglytuff was the first such addition, via the Jigglypuff
-line review.
+ability rather than a variant of it.
 
 ## Case study: Rekindle
 
-**`Rekindle`** (`ABILITY_REKINDLE`) is the fork's first ability designed to be an
+**`Rekindle`** (`ABILITY_REKINDLE`) is designed to be an
 **innate**: a pure boon with no downside.
 
 > Each battler the holder knocks out with a move restores **1/4 of its max HP**
@@ -362,8 +327,8 @@ and rationale are in [`INNATE_ABILITIES.md`](INNATE_ABILITIES.md#ability_rekindl
 
 ## Case study: Willpower
 
-**`Willpower`** (`ABILITY_WILLPOWER`) is the fork's second ability designed to be an
-**innate**, and the Sp. Def twin of upstream's Stamina.
+**`Willpower`** (`ABILITY_WILLPOWER`) is designed to be an
+**innate**, and is the Sp. Def twin of upstream's Stamina.
 
 > Each time the holder is hit by a move, its **Sp. Def rises by 1 stage**.
 
@@ -388,7 +353,7 @@ Covered by `test/fork/willpower.c`. Its carriers are listed in
 
 ## Case study: Pacify
 
-**`Pacify`** (`ABILITY_PACIFY`) is the fork's third ability designed to be an **innate**, and
+**`Pacify`** (`ABILITY_PACIFY`) is designed to be an **innate**, and is
 the Sp. Atk twin of upstream's Intimidate, which has no special counterpart in the main games.
 
 > When the holder enters battle, every opposing battler's **Sp. Atk drops by 1 stage**.
@@ -465,7 +430,7 @@ third of its regular max HP.
 switch-in in `battle_ai_main.c`) copy a benched mon in at its party HP, which is never boosted.
 `SimulateMythicalSwitchIn` doubles a would-be Mythical's simulated HP there, so "survives the hit" and
 "hits to KO" see the real numbers, and `FreeRestoreBattleMons` clears it. The switch-in estimates for
-weather, recurring healing and damage, and status damage now scale off `GetNonDynamaxMaxHP`, matching
+weather, recurring healing and damage, and status damage scale off `GetNonDynamaxMaxHP`, matching
 what the battle really does.
 
 **Known limit.** A level-up in the middle of battle rebuilds the max HP without the boost. The

@@ -6,7 +6,7 @@ follow the **→** link for the exact semantics, wiring and species picks in
 [`INNATE_ABILITIES.md`](INNATE_ABILITIES.md#per-ability-wiring-reference).
 
 - **Source of truth:** `sImplementedInnates[]` in `test/fork/innate_abilities.c`. CI
-  fails any species row that names an ability not on it. This page lists 193.
+  fails any species row that names an ability not on it. This page lists 196.
 - **Most innates are a 1:1 copy** of the real ability. **◆** marks a *pure-boon
   divergence*: the innate keeps the upside and drops a cost the real ability has
   (see [the design principle](INNATE_ABILITIES.md#the-design-principle-an-innate-is-a-pure-boon)).
