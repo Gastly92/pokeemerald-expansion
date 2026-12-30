@@ -33,7 +33,7 @@ Terastallization no Tera Orb
 
 AI battlers skip those gates **unconditionally**, flag or no flag.
 
-Consequence worth knowing: the `B_FLAG_TERA_ORB_*` flags now only gate the *player's*
+Consequence worth knowing: the `B_FLAG_TERA_ORB_*` flags only gate the *player's*
 side, and only in a free-gimmicks-**off** build. The same goes for the key items a new
 game hands out under `START_WITH_BATTLE_GIMMICK_ITEMS` — they matter only with this
 flag off.
@@ -80,7 +80,7 @@ alongside the selected one (`usableGimmick`). During move selection, **Start cyc
 through every gimmick the mon can currently use, then off
 (`CycleGimmickSelection` / `RefreshGimmickTriggerSprite`).
 
-Two menu-state rules the picker depends on:
+Menu-state rules the picker depends on:
 
 - **It always opens unarmed, on the base moves.** `PlayerHandleChooseMove` clears
   `playerSelect` before the initial move-name paint, so a stale armed selection — e.g.
@@ -88,17 +88,13 @@ Two menu-state rules the picker depends on:
 - **A stale trigger-sprite id can never touch a sprite that isn't ours.** Cycling means
   the trigger sprite is destroyed and recreated on every Start press (each gimmick has its
   own sheet under one shared tile tag), so `gimmick.triggerSpriteId` changes mid-menu and
-  can outlive the sprite it names. Upstream only ever tested it against `0xFF`, which was
-  safe when the sprite was created once per menu. Every read now goes through
-  `IsTriggerSpriteIdValid` (`src/battle_gimmick.c`), which requires the slot to be in
-  range, in use, and running `SpriteCb_GimmickTrigger` - so a recycled slot holding a
-  healthbox or Pokemon sprite is never hidden, re-animated, or destroyed.
-
+  can outlive the sprite it names. Read it only through `IsTriggerSpriteIdValid`
+  (`src/battle_gimmick.c`), which requires the slot to be in range, in use, and running
+  `SpriteCb_GimmickTrigger`; testing against `0xFF` alone, as upstream does, would touch a
+  recycled slot holding a healthbox or Pokémon sprite.
 - **The last-move cursor survives a Dynamax.** The begin animation reuses the switch-in
-  animation for its shrink/grow visual (the same mon re-entering, passed as
-  `dontClearTransform = TRUE`), which reset the action/move cursors to the first slot.
-  `BtlController_HandleSwitchInAnim` now clears them only on a genuine switch, so the
-  picker reopens on your last-used move like regular moves do.
+  animation, so `BtlController_HandleSwitchInAnim` clears the action/move cursors only on a
+  genuine switch (`dontClearTransform` is `TRUE` for the Dynamax one).
 
 ### 5. Restrictions are unchanged
 
@@ -107,24 +103,22 @@ One gimmick per mon and once per type per trainer fall straight out of the exist
 Mega *and* one Z across a battle — but each mon picks one.
 
 **A transformed mon (Ditto/Imposter) cannot Mega Evolve.** `CanMegaEvolve` mirrors
-`CanBattlerFormChange`'s `B_TRANSFORM_FORM_CHANGES >= GEN_5` transform guard. Item-free
-Mega no longer reads the held stone, which previously let a transformed Ditto *arm*
-Mega only for the form change to be silently refused after the gimmick was already
-spent. Z-Move, Dynamax and Tera stay available to a transformed Ditto.
+`CanBattlerFormChange`'s `B_TRANSFORM_FORM_CHANGES >= GEN_5` transform guard; without it a
+transformed Ditto could *arm* Mega, spend the gimmick, and have the form change refused. Z-Move, Dynamax and Tera stay available to a transformed Ditto.
 
 ### 6. A blocked mon still reaches the picker
 
 Upstream sends FIGHT straight to Struggle when every move is blocked (e.g. choice-locked
-into a move that Cursed Body then disables), so the picker in the move menu was never
-reached. For a player-controlled mon that can still Z-Move or Dynamax, and where that
-gimmick would unlock at least one move, the menu now opens instead
+into a move that Cursed Body then disables). For a player-controlled mon that can still
+Z-Move or Dynamax, and where that gimmick would unlock at least one move, the menu opens
+instead
 (`src/fork/free_gimmick_struggle.c`, hooked in `src/battle_main.c`):
 
 - **Z-Move / Dynamax armed** — the move goes through. These gimmicks lift Disable,
   Encore, Torment, Taunt and the rest exactly as `TrySetCantSelectMoveBattleScript`
   already lets them (a Z-Move still respects the choice lock, so it's the Z of the
   locked move).
-- **Nothing armed** — picking any move Struggles, the same as before the menu existed.
+- **Nothing armed** — picking any move Struggles.
 - **Mega or Tera armed** — these don't lift the blocks, so the mon Struggles and the
   gimmick isn't spent. Mega/Tera alone never opens the menu.
 
@@ -134,8 +128,7 @@ The AI and Battle Palace keep upstream's straight-to-Struggle behaviour.
 
 ### It uses everything
 
-`ShouldTrainerBattlerUseGimmick` returns TRUE for all gimmicks for AI battlers, so Tera
-and Dynamax are no longer opt-in and every eligible AI mon gimmicks (except regular
+`ShouldTrainerBattlerUseGimmick` returns TRUE for all gimmicks for AI battlers, so every eligible AI mon gimmicks (except regular
 Battle Factory opponents, below). With the
 per-type-once tracking, the team spreads its gimmicks across mons by priority (the
 existing `ShouldUseZMove` / `DecideTerastal` reconsideration still applies).
@@ -162,23 +155,18 @@ never sees a withheld gimmick. Tests: `test/fork/frontier_boss_gimmicks.c`.
 
 ### It picks among its candidates
 
-`AssignUsableGimmicks` only seeds `usableGimmick` to the enum-first candidate, and
-nothing AI-side revisited it — `CycleGimmickSelection` is the *player's* Start press. So
-once free gimmicks made almost every mon Z-Move eligible, Z-Move permanently preempted
-Dynamax and Tera and AI trainers never used them; `DecideTerastal` bailed for the same
-reason.
-
-`AI_SelectBestGimmick` (`src/fork/battle_ai_gimmick.c`) now chooses from the full
+`AssignUsableGimmicks` only seeds `usableGimmick` to the enum-first candidate, which
+would let Z-Move, which almost every mon can use, permanently preempt Dynamax and Tera.
+`AI_SelectBestGimmick` (`src/fork/battle_ai_gimmick.c`) therefore chooses from the full
 candidate set **before** move scoring, using the tunable `AI_GIMMICK_PREFERENCE_ORDER`
 list — persistent gimmicks first, one-shot Z-Move last. Ultra Burst is left alone when
 available, since it only unlocks Necrozma's Z-Move.
 
 ### It picks its moment
 
-Z-Moves and Tera already wait for a good turn (`ShouldUseZMove`, `DecideTerastal`), but
-Mega and Dynamax had no such check, so the lead fired whichever it was assigned on turn 1
-of every battle. A Mega or Dynamax picked by the preference list now commits only on a
-per-turn roll, and is otherwise held (the turn is scored as if no gimmick existed):
+Z-Moves and Tera wait for a good turn through `ShouldUseZMove` and `DecideTerastal`. A Mega
+or Dynamax picked by the preference list commits only on a per-turn roll, so the lead doesn't
+fire it on turn 1 of every battle, and is otherwise held (the turn is scored as if no gimmick existed):
 
 - **Always commits** when the gimmick turns this turn into a KO the plain moves could not
   get, when a foe threatens to KO the mon this turn and the gimmick would stop it, or when no
@@ -196,25 +184,21 @@ Both chances live in `include/fork/battle_ai_gimmick.h`. Tests:
 
 ### Knock Off keeps its utility
 
-`ShouldUseZMove` no longer upgrades Knock Off into Black Hole Eclipse when the target
+`ShouldUseZMove` does not upgrade Knock Off into Black Hole Eclipse when the target
 holds a worth-removing item and the Z-Move would not secure a KO the regular hit
 cannot. The AI strips the item and saves its one-shot Z-Move instead
 (`src/battle_ai_util.c`, covered by `test/fork/ai_zmove_knock_off.c`).
 
 ## Related fix: Max Move priority
 
-Damaging Max Moves are now correctly priority 0. `GetBattleMovePriority`
-(`src/battle_main.c`) read the *base* move's priority for Dynamaxed damaging moves, so
-a Dynamaxed Sucker Punch (→ Max Darkness) kept its +1. Free gimmicks surfaced it by
-letting any priority move Dynamax. Regression test in `test/battle/gimmick/dynamax.c`.
+Damaging Max Moves are priority 0. `GetBattleMovePriority` (`src/battle_main.c`) must not
+read the *base* move's priority for them, or a Dynamaxed Sucker Punch keeps its +1. Regression test in `test/battle/gimmick/dynamax.c`.
 
 ## Known limitations
 
 - **The AI's gimmick choice is a fixed preference order** (`AI_GIMMICK_PREFERENCE_ORDER`),
   not situationally scored; only its *timing* varies. A Mega-capable mon still always
   picks Mega over Dynamax/Tera — it just may not fire it on turn 1.
-- **The extended frontier roster still carries its now-inert Mega Stones and
-  Z-Crystals** as held items. Re-itemizing those tuned sets is open balance work.
 - **The draft restriction `TeamHasGimmickItemConflict` is neutralized** under the flag
   (see [`FRONTIER_ROSTER.md`](FRONTIER_ROSTER.md)).
 

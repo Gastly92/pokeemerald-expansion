@@ -23,11 +23,9 @@ Plus the **species tier map** (`src/fork/species_tiers.c`) that the draft gates 
 
 ## The roster
 
-Under the flag, `GetFactoryMonsTable()` / `GetFactoryMonsCount()` swap in the fork
-roster on the Battle Factory's code paths, and the vanilla tier ramp in
-`sInitialRentalMonRanges` / `GetFactoryMonId` is bypassed — the draw is **uniform per
-National Dex number**, not per set (see "Draft weighting" below). The vanilla `FRONTIER_MONS_HIGH_TIER` (849) Level-50 gate is disabled
-too, since the roster has no tier ordering, so there is no 849-entry ceiling.
+Under the flag, `GetFactoryMonsTable()` / `GetFactoryMonsCount()` swap in the fork roster
+and the vanilla tier ramp and high-tier Level-50 gate are bypassed: the draw is **uniform per
+National Dex number**, not per set (see "Draft weighting" below).
 
 The list is ordered by National Pokédex number, and carries **several distinct builds
 per species**, so an opponent's exact set can't be read off its species. Each set is
@@ -39,8 +37,8 @@ valid for the current battle format.
 `GetRandomFrontierExtendedMonIdForSlot()` gives every National Dex number the same odds,
 however many sets it has: a uniformly drawn set is kept with probability 1/n, where n is the
 number of sets sharing its dex number that fit the current format **and the slot being
-filled** (its tier quota, below). Without this, Silvally and Arceus (one
-set per type form) were drafted ~17× as often as a single-set Pokémon. Formes and regional
+filled** (its tier quota, below). Without this, a species with one set per type form
+(Silvally, Arceus) would be drafted many times as often as a single-set Pokémon. Formes and regional
 variants share their dex number's weight (Ninetales and Alolan Ninetales split one share).
 Counting n per slot means a dex number whose formes span tiers isn't diluted by sets the
 slot can't take: formes of one dex number in different tiers each get a full share in
@@ -54,8 +52,7 @@ official Battle Frontier. Upstream compares exact species ids, which lets two fo
 their own ids (Silvally-Fire and Silvally-Water, Rotom-Wash and Rotom-Heat) share a team.
 `SpeciesListHasDexNum()` / `FactoryRentalsHaveDexNum()` (`src/fork/frontier_draft.c`) close
 that in every draft loop: Factory rentals, opponents and Brain never repeat a dex number on
-a team, nor field any forme of a Pokémon the player is renting. The Brain previously only
-skipped the exact rented sets. Tower opponents get the same within-team rule. On the
+a team, nor field any forme of a Pokémon the player is renting. Tower opponents get the same within-team rule. On the
 player's side, the facility entry check (`AppendIfValid`) and the party-select check
 (`CheckBattleEntriesAndGetMessage`) compare dex numbers too; those two are `UPSTREAM:` fixes.
 
@@ -119,10 +116,7 @@ insist).
 What's left goes in `sCoverageExceptions[]`, one row per profile with a **structural**
 reason — an unrentable event forme like Pikachu-Starter or Floette-Eternal, or a sibling
 profile that stands in, like Gourgeist-Super for the other three sizes. A row is not a
-place to park a species nobody has got to yet: the thirteen genuine gaps the sweep first
-turned up (Unown, Mothim, Cherrim, the three Wormadam cloaks, both Basculin stripes,
-Vivillon, Furfrou, Alcremie and both Oinkolognes) were built rather than excused, and the
-next one should be too. A companion test fails on any row that has stopped excusing
+place to park a species nobody has got to yet; build it. A companion test fails on any row that has stopped excusing
 something, so dead rows can't accumulate and hide the next real gap.
 
 ### Roster rules
@@ -140,9 +134,8 @@ something, so dead rows can't accumulate and hide the next real gap.
 - **Innate abilities are respected.** A species with an innate Levitate
   (`src/fork/innate_abilities.c`) is never given a redundant Air Balloon, nor a Skill Link
   one (innate or chosen) a Loaded Dice (roster-tested), and a set's
-  `.ability` carries a **complementary** ability that runs alongside the innate — e.g.
-  Slowbro `OWN_TEMPO` + innate Regenerator, Rotom `LIGHTNING_ROD` + innate Levitate,
-  Clefable `MAGIC_GUARD` + innate Unaware.
+  `.ability` carries a **complementary** ability that runs alongside the innate, e.g. Rotom
+  `MOTOR_DRIVE` + innate Levitate, Clefable `MISTY_SURGE` + innate Magic Guard.
 - **At most one non-volatile status move per set** (Spore, Toxic, Thunder Wave,
   Will-O-Wisp, …) — a target holds only one status, so a second is a dead slot
   (roster-tested).
@@ -191,9 +184,8 @@ Terapagos-Terastal, since the draft looks up the rented forme — and a test fai
 no roster set rents. Anything unlisted returns `TIER_NORMAL`.
 
 Because an unlisted forme returns `TIER_NORMAL` rather than inheriting its base's tier,
-**every draftable forme of a restricted species has to be listed in its own right** — the
-17 Arceus plate formes were missing, which put a `TIER_MYTHICAL` mon in the ordinary draft
-pool. Deliberate divergences only ever make a forme *more* restricted than its base, so
+**every draftable forme of a restricted species has to be listed in its own right**, or it
+lands in the ordinary draft pool. Deliberate divergences only ever make a forme *more* restricted than its base, so
 `test/fork/species_tiers.c` walks the roster and fails on any forme less restricted than
 its base forme.
 
@@ -208,7 +200,7 @@ Applied to player rentals, ordinary opponents and the Frontier Brain alike.
 
 ### Uniqueness
 
-- **Unique species** — the vanilla `currSpecies` one-dup quirk is closed under the flag.
+- **Unique species**, by [National Dex number](#species-clause).
 - **Unique held item.**
 
 ### Gimmick items
@@ -268,21 +260,16 @@ No per-entry annotation is needed, but both honor an explicit override
 
 ### Tera types are live, not cosmetic
 
-Each set's `.teraType` is real. Under `FEATURE_FREE_GIMMICKS` (on by default),
-`CanTerastallize` (`src/battle_terastal.c`) skips the Tera Orb bag check and the
-`B_FLAG_TERA_ORB_*` charge flags entirely, and AI battlers skip them unconditionally —
-so drafted mons on both sides can Terastallize into the recorded type, competing for
-the one-gimmick-per-trainer slot like any other gimmick. Covered by
-`FREE_GIMMICKS: the player can Terastallize without a Tera Orb` in
-`test/fork/free_gimmicks.c`.
+Each set's `.teraType` is real. Under [`FEATURE_FREE_GIMMICKS`](FREE_GIMMICKS.md) (on by
+default) drafted mons on both sides can Terastallize into it with no Tera Orb, competing for
+the one-gimmick-per-trainer slot like any other gimmick.
 
 ## Post-battle rental swap reverts battle forms
 
 A defeated opponent's in-battle form change — e.g. Palafin's Zero to Hero →
-`PALAFIN_HERO` — is only undone on the *player's* party at battle end. So renting that
-mon carried the changed form into the next battle, with Zero to Hero firing on send-out.
-`CopySwappedMonData` (`src/battle_factory_screen.c`) now reverts the swapped-in mon to
-its base form.
+`PALAFIN_HERO` — is only undone on the *player's* party at battle end, so renting that mon
+would carry the changed form into the next battle. `CopySwappedMonData`
+(`src/battle_factory_screen.c`) reverts the swapped-in mon to its base form.
 
 ## Scope
 

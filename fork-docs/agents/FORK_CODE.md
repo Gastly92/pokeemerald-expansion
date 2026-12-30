@@ -16,8 +16,7 @@ easily; rewrites of existing logic conflict the most.
 - **Define our *own* config flags in fork-owned headers, never inline in an
   upstream config header.** Upstream actively edits `config/general.h`,
   `config/battle.h`, etc., so a fork flag wedged into one of those blocks
-  conflicts whenever upstream touches a nearby line (this is exactly what bit the
-  new-game flags). The fork keeps its flags in headers we own:
+  conflicts whenever upstream touches a nearby line. The fork keeps its flags in headers we own:
   `config/deterministic.h`, `config/buff.h`, `config/nerf.h` and `config/feature.h` (runtime-registered via
   `*_CONFIG_DEFINITIONS` for per-test `WITH_CONFIG` toggling) and `config/fork.h`
   (plain compile-time `#if` flags), each pulled in with a one-line additive
@@ -45,40 +44,29 @@ easily; rewrites of existing logic conflict the most.
   the conflict. Same for a negated test: `X != ABILITY_FOO && !IsInnateActive(b, ABILITY_FOO)`
   rather than `!BattlerHasAbility(b, ABILITY_FOO)`.
 
-  **Be honest about what this rule does.** The 1.17.0 sync measured it: of 40 hunks that
-  added innate-awareness, **29 were already in the additive form and every one of them
-  still conflicted** — because upstream edited the same statement for its own reasons
-  (`IsMoldBreakerTypeAbility` gained a `move` parameter, `confusionTurns` became
-  `confusionTimer`, `gFieldStatuses` became `gFieldTimers.terrain`). Our added clause sits
-  inside the same `if`, so any upstream edit to that statement overlaps it. What the
-  additive form actually buys is a *mechanical* resolution — take upstream's new line,
-  re-append our `||` clause — instead of having to reconstruct what upstream's test used
-  to be. That is worth having, but it is triage, not prevention: do not expect this rule
-  to shrink the conflict count.
+  **This is triage, not prevention.** The 1.17.0 sync had 29 hunks already in the additive
+  form, and every one still conflicted, because our clause sits inside a statement upstream
+  edited for its own reasons. What it buys is a *mechanical* resolution: take upstream's
+  new line, re-append our `||` clause.
 - **Where upstream already has a predicate, make *it* innate-aware instead of each call
-  site.** Five of those 40 hunks were literally `IsAbilityOnSide(x, A) || IsInnateOnSide(x, A)`
-  at five different call sites. Teaching upstream's `IsAbilityOnSide` about innates inside
-  its own body would have made that one conflict instead of five. This only works when the
-  call sites go through a shared helper; the other 25 compare a raw field
-  (`aiData->abilities[b] == ABILITY_X`), where the innate clause has to be at the call site
-  and the additive form above is the best available.
+  site.** Teaching `IsAbilityOnSide` about innates inside its own body makes one conflict
+  instead of one per caller. This only works when the call sites go through a shared
+  helper; where they compare a raw field (`aiData->abilities[b] == ABILITY_X`), use the
+  additive form above.
   Where a rewrite is genuinely unavoidable — a `? :` we must extend, a hoisted local a
   hot loop needs, a restructured `if/else if` chain — leave a `FORK:` hint saying how to
   resolve it, and accept the recurring conflict.
 - **Tag every changed-value line in an upstream config header with its upstream
   default.** Upstream rewords the comments in `include/config/*.h` wholesale on a
-  release (1.17.0 reworded nearly every line of `config/battle.h`), so every flag whose
-  *value* we changed conflicts — and the conflict is 95% comment churn with one real
-  decision buried in it. Writing the divergence into the line itself makes the next
-  resolution mechanical ("take upstream's comment, keep our value"):
+  release, so every flag whose *value* we changed conflicts. Writing the divergence into
+  the line itself makes the resolution mechanical ("take upstream's comment, keep our
+  value"):
   ```c
   #define B_USE_FROSTBITE TRUE // FORK: upstream default is FALSE. In PLA, Frostbite replaces Freeze...
   ```
   That tag is only for flags **upstream owns** and we merely re-value. A fork-*only*
-  flag has no business in an upstream config header at all — `B_CLEAN_HEALTHBOX` used to
-  sit in `config/battle.h` and now lives in `config/fork.h`, where upstream never edits.
-  There are currently **no** fork-only defines left in upstream config headers; keep it
-  that way. To check after a sync:
+  flag has no business in an upstream config header at all; it goes in `config/fork.h`.
+  To check after a sync:
   ```bash
   # any define we have that upstream does not = a fork-only flag in the wrong file
   diff <(git show upstream/master:include/config/battle.h | grep -oE "^#define [A-Z_0-9]+" | sort) \
@@ -95,34 +83,31 @@ easily; rewrites of existing logic conflict the most.
 Upstream allocates enum values and flag bits **upward**, filling the next free slot as
 it implements things. Any fork ID sitting just above upstream's high-water mark will be
 taken from us sooner or later — and because our IDs often live in fork-owned headers,
-that collision can land with **no merge conflict at all** (this is exactly what happened
-to the AI flags in the 1.17.0 sync; see "After the merge" in [SYNCING.md](SYNCING.md)).
+that collision can land with **no merge conflict at all** (see "After the merge" in
+[SYNCING.md](SYNCING.md)).
 
 **The rule: never allocate a fork ID immediately above upstream's highest.** Leave a gap
 upstream will not cross in years, or allocate downward from the top of the space.
 
 | Space | Upstream grows | Fork uses | Rule |
 | --- | --- | --- | --- |
-| AI flags (`AI_FLAG(x)`, 64 bits) | up from bit 36 | 59, 58 (`include/fork/battle_ai_*.h`) | allocate **downward from 59** — bits 60-63 are upstream's "other" block |
-| Ability IDs (`enum Ability`) | up from 320 | a block at `FORK_ABILITY_BASE` = 400 (`include/constants/abilities.h`) | append to the fork block; raise the base if the guard ever fires |
+| AI flags (`AI_FLAG(x)`, 64 bits) | up from bit 38 | 59, 58 (`include/fork/battle_ai_*.h`) | allocate **downward from 59** — bits 60-63 are upstream's "other" block |
+| Ability IDs (`enum Ability`) | up from 321 | a block at `FORK_ABILITY_BASE` = 400 (`include/constants/abilities.h`) | append to the fork block; raise the base if the guard ever fires |
 | `STRINGID_*` | appended | appended in a marked fork block at the very end | keep the fork block last |
-| `MOVEEND_*` | inserted anywhere | `MOVEEND_ABILITIES_INNATE` after `MOVEEND_ABILITIES` | order is semantic; re-check placement each sync |
+| `MOVEEND_*` and `DAMAGED_EFFECTS_BLOCK_*` | inserted anywhere | `*_INNATE` steps right after the upstream step they mirror, plus `MOVEEND_DETERMINISTIC_*` (`include/constants/battle_move_resolution.h`) | order is semantic; re-check placement each sync |
 
-**Ability IDs were the outstanding hazard, and are now fixed.** The fork used to sit at
-314/317/320 — two of those squatting on upstream's reserved `ABILITY_314` / `ABILITY_317`
-placeholders, the third on the next free slot — which guaranteed a conflict every sync and
-lost 319 to `ABILITY_AURA_GUARD` in 1.17.0. They now live in their own block based at
-`FORK_ABILITY_BASE` (400), and the 313-319 region is byte-identical to upstream again.
-Measured cost: 2,212 bytes of zeroed ROM for the 79-slot gap (28 bytes per
-`gAbilitiesInfo[]` entry), and no RAM. The trade the old scheme was making — a smaller
-`ABILITIES_COUNT` in exchange for a guaranteed annual conflict — was simply a bad one.
-
-The gap makes `gAbilitiesInfo[]` **sparse**: entries below the fork block are zeroed, so
-`.description` is `NULL` there. Anything that *iterates* the ability space rather than
-indexing a known ability must skip empty entries (`test/text.c` is the only such place).
+Never put a fork ability on one of upstream's reserved `ABILITY_NNN` placeholders either:
+upstream fills those too. The gap below the fork block makes `gAbilitiesInfo[]` **sparse**;
+see [NEW_ABILITIES.md](../NEW_ABILITIES.md#where-custom-ability-ids-live) for what that means
+for code that iterates abilities.
 
 Where a collision would otherwise be silent, add a `STATIC_ASSERT` so the next one is a
 build error instead — `src/fork/fork_id_guards.c` holds these.
+
+- [ ] **Outstanding (code follow-up): update the AI-flag guards.** They still compare against
+  bit 36 (`AI_FLAG_MOVE_OMNISCIENCE`), but upstream's highest is now bit 37
+  (`AI_FLAG_DEEP_PARTNER_THINKING`). Nothing collides today. Repoint them and the comment
+  above them, then delete this item.
 
 ## Fork-owned code lives under `fork/`
 
@@ -164,34 +149,20 @@ start. Don't relocate an upstream file into `fork/` (that maximizes conflicts) �
 
 **This applies to a single fork-authored function just as much as to a feature.** A
 fork function parked in an upstream file is fine until upstream edits *its neighbours* —
-then git drags the whole block into a conflict with nothing on upstream's side. The
-1.17.0 sync produced four of these, the cleanest being
-`ApplyHealthbarColorBlindPalette`, which sat directly after upstream's unused
-`BattleLoadAllHealthBoxesGfxAtOnce`: upstream deleted that function and our 43 lines
-came along as a conflict. In `src/fork/` with a one-line call at the hook point, the
-same deletion auto-merges. `asm/macros/` counts too — fork battle-script macros live in
+then git drags the whole block into a conflict with nothing on upstream's side. In
+`src/fork/` with a one-line call at the hook point, the same upstream edit auto-merges. `asm/macros/` counts too — fork battle-script macros live in
 `asm/macros/fork/battle_script.inc`, pulled in by an additive `.include` line in
 `data/battle_scripts_[12].s`.
 
-**Prioritise by upstream's churn, not by count.** The fork's code in upstream files is
-spread very unevenly against how hard upstream rewrites each file. Measured over the
-1.17.0 sync (`git diff --numstat <merge-base> upstream/master -- <file>`):
+**Prioritise by upstream's churn, not by count.** Moving fork code out of the files upstream
+rewrites hardest (`battle_script_commands.c`, `battle_util.c`, `battle_move_resolution.c`,
+`battle_ai_util.c`: hundreds to thousands of lines per release) is worth real effort. In
+low-churn files (`pokemon_summary_screen.c`, `battle_gimmick.c`) it buys almost nothing and
+costs a lot, because those functions are `static` helpers wired into file-local state.
+**Leave those, and say so, rather than churning them for symmetry.** Measure a file with
+`git diff --numstat <merge-base> upstream/master -- <file>`.
 
-| File | upstream churn in one sync | fork code there |
-| --- | --- | --- |
-| `src/battle_script_commands.c` | 3337 lines / 50 commits | 2 callnatives (must stay — see below) |
-| `src/battle_util.c` | 1797 lines / 70 commits | was 20 functions, now 9 |
-| `src/battle_move_resolution.c` | 1651 lines / 54 commits | was 6, now 1 |
-| `src/battle_ai_util.c` | 802 lines / 32 commits | was 6, now 1 |
-| `src/pokemon_summary_screen.c` | 54 lines / 8 commits | 8 (deliberately left) |
-| `src/battle_gimmick.c` | 45 lines / 4 commits | 8 (deliberately left) |
-
-Moving fork code out of the top four is worth real effort; moving it out of the bottom two
-buys almost nothing and costs a lot, because those functions are `static` helpers wired into
-file-local state (the innate browser's `sInnateCursorPos`/`sInnateScroll`, the party-menu
-callbacks). **Leave those, and say so, rather than churning them for symmetry.**
-
-Two lessons from doing this once:
+When moving one:
 
 - **A `static` helper that moves has to become external**, which costs inlining. Where both
   the moved code and the code left behind need it, put it in the fork *header* as

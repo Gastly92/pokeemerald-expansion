@@ -2,22 +2,18 @@
 
 This is the **playbook** for giving a Battle Frontier facility the fork's
 "sandbox" treatment: full **6-mon teams**, an **endless** challenge loop, **forced
-Lv100**, and **competitive-roster opponents**. It generalizes the work already
-done for the **Battle Factory** (first) and the **Battle Tower** (second) so the
-**Battle Palace, Battle Arena, Battle Dome, Battle Pyramid, Battle Pike** can
-follow the same path with far less rediscovery.
+Lv100**, and **competitive-roster opponents**, as already done for the **Factory** and the
+**Tower**.
 
-It is the how-to *and* the reference for how these facilities actually behave; the
-flag comments in `include/config/frontier.h` remain the source of truth for each
-flag's exact rule, and [`FORK.md`](FORK.md) is only the one-line index. Read this top
-to bottom before converting a facility, then work the checklist.
+The flag comments in `include/config/frontier.h` are the source of truth for each flag's
+exact rule. Read this top to bottom before converting a facility, then work the checklist.
 
 ## Status
 
 | Facility | 6v6 | Endless | Forced Lv100 | Roster opponents | Notes |
 |---|---|---|---|---|---|
 | Factory | ✅ | ✅ | ✅ | ✅ | First conversion; rents a team (see "rental vs own-party"). |
-| Tower | ✅ | ✅ | ✅ | ✅ | Second; own-party. Static competitive Brain teams (silver/gold) + random gym-leader bosses every 10 wins (`battle_tower_trainers.c`). General opponents are tier-gated. See "The Battle Tower" below. |
+| Tower | ✅ | ✅ | ✅ | ✅ | Second; own-party. The [worked reference](#the-battle-tower--the-worked-reference-conversion). |
 | Palace | ⛔ | ⛔ | ⛔ | ⛔ | Pending. Own-party, AI-driven mons, singles+doubles. |
 | Arena | ⛔ | ⛔ | ⛔ | ⛔ | Pending. Own-party, judged 3-turn bouts, **singles only** (`arenaWinStreaks[lvlMode]`, no battleMode index). |
 | Dome | ⛔ | ⛔ | ⛔ | ⛔ | Pending. Tournament bracket — fixed 3-mon coordinate tables not generalized to 6. |
@@ -64,14 +60,9 @@ These already exist and are facility-agnostic; a conversion *extends* them:
   arrays built via `CreateFacilityMon`). A facility that wants hand-authored boss
   teams instead of (or beside) a draft can follow the same id-range + hook pattern
   (see the boss notes there and the hook list under "The Battle Tower" below).
-  *Known issue (glide):* gym-leader bosses **glide** to the battle spot instead of
-  walking — their overworld sheets are 3-frame (one pose per facing, no step
-  cycle), unlike the Salon Maiden's 9-frame walk sheet. Cosmetic, sprite-art
-  limitation (~6 new authored frames per leader, ×8); see the boss gfx hook in
-  `src/frontier_util.c` (`SetBattleFacilityTrainerGfxId`).
 - **Opponent party builder** — `TryForkPickFacilityMons()` (`src/fork/frontier_facility_draft.c`),
-  called first in upstream's `PickRandomFacilityMons`, already routes Tower opponents to the
-  competitive draft. Facilities that pick through `PickRandomFacilityMons`
+  called first in upstream's `PickRandomFacilityMons`, routes opponents to the competitive
+  draft. Facilities that pick through `PickRandomFacilityMons`
   (Tower/Palace/Arena/Pyramid; the Dome picks its own) just **add their facility to that
   condition**. The roster switch stays inside that draft: multi-battle partners are saved as
   indices into upstream's list (`battle_partner.c`).
@@ -81,8 +72,7 @@ These already exist and are facility-agnostic; a conversion *extends* them:
 
 ## Step-by-step checklist
 
-Numbers in brackets point at the equivalent change in the Tower commit history; see
-"The Battle Tower" below for what that conversion ended up looking like.
+See "The Battle Tower" below for what a finished conversion looks like.
 
 ### C side (`src/frontier_util.c`, the facility's `src/battle_<fac>.c`)
 
@@ -100,9 +90,10 @@ Numbers in brackets point at the equivalent change in the Tower commit history; 
    run separate — it is *not* a difficulty ramp (opponents are a uniform roster
    draw). Keep `curChallengeBattleNum` synced in `Set<Fac>BattleWon` for incidental
    readers (`FRONTIER_DATA_BATTLE_NUM`, the record-save check).
-4. **[Roster opponents]** Add `FRONTIER_FACILITY_<FAC>` to the `useExtendedRoster`
-   condition in `FillTrainerParty` (`src/battle_frontier.c`). It already forces max
-   IVs and bypasses the per-trainer `monSet`/high-tier gate.
+4. **[Roster opponents]** Add `FRONTIER_FACILITY_<FAC>` to the facility condition in
+   `TryForkPickFacilityMons` (`src/fork/frontier_facility_draft.c`), or give it its own
+   draft there. The Tower's (`DraftTowerOpponent`) forces max IVs and replaces the
+   per-trainer `monSet`/high-tier gate.
 5. **[Results window]** In `Show<Fac>ResultsWindow` (`src/frontier_util.c`), under
    `#if B_FRONTIER_FORCE_LVL_100` drop the always-empty Lv50 block and show only
    the Open Level streak (mirror `ShowFactoryResultsWindow`/`ShowTowerResultsWindow`).
@@ -158,7 +149,7 @@ The biggest per-facility fork is **where the team comes from on resume**:
   Back the team up **at rent time** (`AutoRentFullParty`), not only on Rest, so an
   active-but-not-yet-rested challenge still has a valid team to restore (otherwise
   resume restores an all-zero backup = a full team of roster index 0; see
-  Footgun 5).
+  Footgun 3).
 - **Own-party (Tower, and Palace/Arena/Pyramid):** the player brings their own
   mons. Resume **re-picks a fresh team** — no rental backup. `<fac>_init`
   (`InitTowerChallenge`-style) preserves an active mode's win streak (it only
@@ -181,10 +172,8 @@ rest. It covers Singles and Doubles, with the player's own party.
 > **independently**, each keeping its own streak and active flag. It is **not** a
 > difficulty ramp.
 
-There is **no scaling** at all: opponents' mons are drawn uniformly from the
-competitive roster via the shared `GetRandomFrontierExtendedMonIdForSlot()` wired into
-the fork's draft hook (`TryForkPickFacilityMons`), always at max IVs. The vanilla per-trainer themed `monSet` and
-high-tier gate are bypassed for the Tower only.
+There is **no scaling** at all: opponents are drawn uniformly from the competitive roster at
+max IVs.
 
 ### Rest and resume
 
@@ -196,17 +185,11 @@ own-party" above).
 
 ### General opponents
 
-The fork's draft hook drafts general opponents from the competitive roster under the shared
-gimmick-item rule from `frontier_draft.c` (at most one Mega Stone and one Z-Crystal).
-There is no guaranteed Mega Stone holder: under `FEATURE_FREE_GIMMICKS` Mega Evolution
-needs no stone and the roster carries none. General Tower opponents use **every** gimmick
-(Mega, Z-Move, Dynamax, Tera) — the player brings their own team here, unlike the
-Factory's rentals. See "Opponent tiers" below.
-
-General opponents are **tier-gated like the Factory** — no legendaries or mythicals,
-at most one pseudo-legendary per team (`TierRejectsCandidate`, every slot
-`TIER_NORMAL`). Bosses and the Brain return earlier, so their fixed legendaries are
-unaffected.
+They use **every** gimmick, because the player brings their own team here (see
+[Opponent tiers](#opponent-tiers)), and are **tier-gated like the Factory**: no legendaries or
+mythicals, at most one pseudo-legendary per team. The rules are in
+[`FRONTIER_ROSTER.md`](FRONTIER_ROSTER.md#draft-rules). Bosses and the Brain return earlier,
+so their fixed legendaries are unaffected.
 
 ### Two kinds of special battle
 
@@ -240,10 +223,11 @@ available" message. The code and scripts are kept fully intact behind the flag.
 
 ### Tower-specific known limitations
 
-- **Bosses are pure-random** — no immediate-repeat avoidance. A mutable static would
-  land in `.data`, which the linker script doesn't place for fork files.
-- **Resting on exactly a Brain-threshold win** (49 or 99) can skip that Brain
-  appearance.
+- **Bosses are pure-random**: no immediate-repeat avoidance.
+- **Bosses glide** to the battle spot instead of walking: their overworld sheets are
+  3-frame (one pose per facing, no step cycle), unlike the Salon Maiden's 9-frame sheet.
+  Cosmetic; fixing it needs about 6 new authored frames per leader.
+- **Resting on exactly a Brain-threshold win** can skip that Brain (Footgun 5).
 - **The shared `trainerIds` dedup list** can briefly hold the other mode's trainers
   after a Singles↔Doubles switch.
 
@@ -290,46 +274,24 @@ test in `test/fork/frontier_draft.c`.
 
 ## Footguns (each cost real debugging — read these)
 
-1. **A `TRUE`/`FALSE` flag that feeds a numeric `#if`-computed constant scripts
-   read as a value silently breaks.** `B_FRONTIER_PARTY_SIZE_6V6` gates
-   `FRONTIER_PARTY_SIZE` (6 vs 3) in `constants/global.h`, and the lobby does
-   `setvar VAR_0x8005, FRONTIER_PARTY_SIZE`. The script cpp pass leaves `TRUE`
-   undefined, so `#if TRUE` → `#if 0` → scripts get 3 while C gets 6 (the picker
-   then only lets you choose 3). **Define such flags as a literal `1`/`0`.** See
-   [SCRIPTS.md](agents/SCRIPTS.md), "Using config flags in scripts". Flags only ever read via `.if` or as
-   operands can stay `TRUE`/`FALSE`.
-2. **Use `.if`, not cpp `#if`, for config flags inside scripts.** cpp runs before
-   the assembler and doesn't define `TRUE`/`FALSE` for the script pass.
-3. **No non-charmap characters in `.string`.** An em-dash (`—`, U+2014) is **not**
-   in the charmap; use `--` or rephrase. (`…` U+2026 is fine.)
-4. **Build `make release`, not just `make -O all`, before pushing.** The release
+1. **A flag that feeds a numeric constant scripts read must be a literal `1`/`0`**, not
+   `TRUE`/`FALSE`. With `TRUE`, `FRONTIER_PARTY_SIZE` is 6 in C but silently 3 in scripts,
+   so the picker only lets you choose 3. See [SCRIPTS.md](agents/SCRIPTS.md), "Using config
+   flags in scripts", which also covers `.if` vs cpp `#if` and the characters `.string`
+   text may use.
+2. **Build `make release`, not just `make -O all`, before pushing.** The release
    build is stricter and caught the em-dash (charmap) error the debug build let
    through. CI's on-demand ROM build runs `make release`.
-5. **Rental facilities: back up the team at rent time.** See "Rental vs own-party".
-6. **The Brain win often skips `Set<Fac>BattleWon`.** If opponent gen reads
+3. **Rental facilities: back up the team at rent time.** See "Rental vs own-party".
+4. **The Brain win often skips `Set<Fac>BattleWon`.** If opponent gen reads
    `curChallengeBattleNum`, sync it (or derive from the streak) on the Brain path.
-7. **Resting exactly on a Brain-threshold win (49/99) can skip that Brain.** The
+5. **Resting exactly on a Brain-threshold win (49/99) can skip that Brain.** The
    first post-resume battle bypasses the mid-loop Brain check. Known minor
    limitation; documented per facility.
-8. **A mutable `static`/global in a fork-added `.c` breaks linking.** pokeemerald's
-   ld script wildcards `.text`/`.rodata` (so all-const fork files like
-   `frontier_extended_mons.c` / `frontier_draft.c` / `battle_tower_trainers.c` link
-   fine) but lists `.data`/`.bss` object files **explicitly** — a new file's `.data`
-   section is discarded ("defined in discarded section `.data`"). Keep fork files
-   `const`-only, or you must add the object to the upstream ld script (which the
-   fork avoids). This is why the Tower bosses are picked with no mutable
-   "last boss" state.
+6. **A non-zero-initialized mutable global in any `.c` breaks linking.** The linker script
+   places `.sbss` (`EWRAM_DATA`), `.bss` (IWRAM) and `.ewram` (`EWRAM_INIT`), and discards
+   game code's `.data` ("defined in discarded section `.data`"). Keep fork files `const`
+   where you can and use `EWRAM_DATA` for state.
 
-## Known gaps shared by every conversion so far
-
-- **Set-end bosses differ by facility.** The Factory drafts its milestone opponent
-  with one seeded legendary; the Tower uses **fixed gym-leader boss teams** on the
-  set-end marks, each carrying one legendary. (Tower general opponents are tier-gated
-  like the Factory — no legendaries/mythicals, ≤1 pseudo, via `frontier_draft.c`'s
-  `TierRejectsCandidate`.) AI tiers now cover every facility; see "Opponent tiers".
-- **Boss polish** (Tower): bosses are pure-random (no immediate-repeat avoidance).
-  They already play the Gym Leader theme, since `GetFrontierOpponentClass` reports
-  their linked gym leader's class.
-
-When you finish a facility, update the Status table above, add/refresh its
-`FORK.md` row, and tick the shared gaps if you closed any.
+When you finish a facility, update the Status table above and add or refresh its `FORK.md`
+row.
