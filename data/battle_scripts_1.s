@@ -602,7 +602,7 @@ BattleScript_MoveEffectSkillSwapAfterAbilityPopUp::
 	waitmessage B_WAIT_TIME_LONG
 .if B_SKILL_SWAP >= GEN_4
 	switchinabilities BS_ATTACKER
-	switchinabilities BS_EFFECT_BATTLER
+	switchinabilities BS_TARGET
 .endif
 	return
 
@@ -1188,7 +1188,7 @@ BattleScript_Curse::
 	datahpupdate BS_ATTACKER, ASSURANCE_DOUBLE
 	printstring STRINGID_PKMNLAIDCURSE
 	waitmessage B_WAIT_TIME_LONG
-	goto BattleScript_MoveEnd
+	return
 
 BattleScript_TryDestinyKnotTarget:
 	jumpifnoholdeffect BS_ATTACKER, HOLD_EFFECT_DESTINY_KNOT, BattleScript_TryDestinyKnotTargetRet
@@ -3972,7 +3972,7 @@ BattleScript_FriskActivates::
 BattleScript_ImposterActivates::
 	call BattleScript_AbilityPopUp
 	transformdataexecution
-	playmoveanimation MOVE_TRANSFORM
+	playmoveanimation MOVE_TRANSFORM, BS_EFFECT_BATTLER, BS_SCRIPTING
 	waitanimation
 	printstring STRINGID_IMPOSTERTRANSFORM
 	waitmessage B_WAIT_TIME_LONG

@@ -93,7 +93,7 @@ static void InitializeSwitchinCandidate(enum BattlerId switchinBattler, enum Par
 
     for (enum BattlerId battlerIndex = 0; battlerIndex < gBattlersCount; battlerIndex++)
     {
-        // NOTE: at time of writing, no AI switch logic is dependent up battler -> ally and/or ally -> battler damage being updated 
+        // NOTE: at time of writing, no AI switch logic is dependent up battler -> ally and/or ally -> battler damage being updated
         if (switchinBattler == battlerIndex || IsBattlerAlly(switchinBattler, battlerIndex) || !IsBattlerAlive(battlerIndex))
             continue;
         SetBattlerStatStagesForSwitchin(switchinBattler, battlerIndex, switchinTerrain);
@@ -1423,12 +1423,31 @@ static bool32 CanBattlerConsiderSwitch(enum BattlerId battler)
         return FALSE;
     if (gBattleMons[battler].volatiles.root)
         return FALSE;
-    if (IsAbilityPreventingEscape(battler))
-        return FALSE;
     if (gBattleStruct->battlerState[battler].commanderSpecies)
         return FALSE;
     if (HasAnyBattleFlags(BATTLE_TYPE_ARENA))
         return FALSE;
+
+    // UPSTREAM: the checks below replaced IsAbilityPreventingEscape, which let Ghost-types through;
+    // without this a Ghost-type AI mon facing Shadow Tag never considers switching.
+    // Regression test: test/fork/ai_switch_trapping.c.
+    if (AI_CanBattlerEscape(battler))
+        return TRUE;
+
+    enum BattlerId opposingBattler = GetOppositeBattler(battler);
+    bool32 innatesOn = GetConfig(FEATURE_INNATE_ABILITIES); // FORK: read once, as in IsBattlerTrapped (src/battle_ai_util.c)
+
+    if ((AI_IsAbilityOnSide(opposingBattler, ABILITY_SHADOW_TAG) || (innatesOn && AI_IsInnateOnSide(opposingBattler, ABILITY_SHADOW_TAG))) // FORK: innate-aware
+     // UPSTREAM: Gen 3 Shadow Tag traps every foe, another holder included; `>= GEN_4 && ...` here trapped none.
+     && (GetConfig(B_SHADOW_TAG_ESCAPE) <= GEN_3 || (gAiLogicData->abilities[battler] != ABILITY_SHADOW_TAG && !(innatesOn && IsInnateActive(battler, ABILITY_SHADOW_TAG)))))
+        return FALSE;
+    if ((AI_IsAbilityOnSide(opposingBattler, ABILITY_ARENA_TRAP) || (innatesOn && AI_IsInnateOnSide(opposingBattler, ABILITY_ARENA_TRAP))) // FORK: innate-aware
+     && AI_IsBattlerGrounded(battler))
+        return FALSE;
+    if ((AI_IsAbilityOnSide(opposingBattler, ABILITY_MAGNET_PULL) || (innatesOn && AI_IsInnateOnSide(opposingBattler, ABILITY_MAGNET_PULL))) // FORK: innate-aware
+     && IS_BATTLER_OF_TYPE(battler, TYPE_STEEL))
+        return FALSE;
+
     return TRUE;
 }
 

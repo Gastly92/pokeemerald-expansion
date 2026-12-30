@@ -215,10 +215,13 @@ plain `#if` compile-time flags, not registered.
   block, and the save still holds Lv50 records that can no longer change.
 - **Dead "won challenge" lobby path** under `B_FRONTIER_ENDLESS`, kept for old saves.
 - **Substitute message mis-targeting (upstream #10630)** is fixed here
-  (`test/fork/substitute_message.c`). Two sibling upstream defects remain:
+  (`test/fork/substitute_message.c`). One sibling upstream defect remains:
   `STRINGID_SUBSTITUTEDAMAGED` names `gBattlerTarget` rather than the Substitute's owner
-  (wrong foe on a doubles spread move), and `CancelerSubstitute()`'s loop tests
-  `cv->battlerDef` instead of its own `battler`.
+  (wrong foe on a doubles spread move).
+- **AI Ghost-types never leaving Shadow Tag (upstream #11217)** is fixed here (`UPSTREAM:` in
+  `CanBattlerConsiderSwitch`, test `test/fork/ai_switch_trapping.c`).
+- **Mega Tatsugiri's ability does nothing:** upstream moved it from Storm Drain to its canon
+  Special Order (#11178), which upstream hasn't implemented yet.
 - **Blocked Z-Moves / Max Moves playing their animation (upstream)** is fixed here
   (`UPSTREAM:` in `CancelerAccuracyCheck`, test `test/fork/zmax_absorb_animation.c`).
   Upstream's "Max Moves don't bypass absorbing abilities" test can't catch it: it asserts

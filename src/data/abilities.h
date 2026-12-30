@@ -2563,6 +2563,12 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
         .description = COMPOUND_STRING("Halves damage from contact."),
     },
 
+    [ABILITY_SPECIAL_ORDER] =
+    {
+        .name = _("Special Order"),
+        .description = COMPOUND_STRING("Unimplemented."),
+    },
+
     // FORK: the fork's own abilities, at FORK_ABILITY_BASE and up (see
     // include/constants/abilities.h). Kept in one block at the end of the table so
     // upstream only ever appends above it. gAbilitiesInfo[] is sparse between

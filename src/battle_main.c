@@ -3842,7 +3842,6 @@ static void HandleTurnActionSelectionState(void)
             }
             [[fallthrough]];
         case STATE_BEFORE_ACTION_CHOSEN: // Choose an action.
-            ShowWeatherIndicator(B_INSTANT_WEATHER_INDICATORS);
             gBattleStruct->monToSwitchIntoId[battler] = PARTY_SLOT_NONE;
             if (HasAnyBattleFlags(BATTLE_TYPE_MULTI)
                 || (position & BIT_FLANK) == B_FLANK_LEFT
@@ -4175,11 +4174,6 @@ static void HandleTurnActionSelectionState(void)
                             if (gBattleResources->bufferB[battler][2] & RET_GIMMICK)
                                 gBattleStruct->gimmick.toActivate |= 1u << battler;
 
-                            // Max Move check
-                            if (GetActiveGimmick(battler) == GIMMICK_DYNAMAX || IsGimmickSelected(battler, GIMMICK_DYNAMAX))
-                            {
-                                gBattleStruct->dynamax.baseMoves[battler] = GetBattlerChosenMove(battler);
-                            }
                             gBattleCommunication[battler]++;
 
                             if (gTestRunnerEnabled)

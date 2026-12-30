@@ -1962,6 +1962,9 @@ Tag frees it just like the real ability. `IsAbilityPreventingEscape` now loops c
 no-op with the feature off and never leaks the chosen slot. **No `DETERMINISTIC_*` surface is touched** —
 trapping is a pure switch-legality decision, not an accuracy / secondary / crit / status / held-item effect.
 
+**AI.** The AI's own switch decision (`CanBattlerConsiderSwitch`, `src/battle_ai_switch.c`) and
+`IsBattlerTrapped` don't go through that chokepoint, so each carries its own innate clauses.
+
 **Display.** The escape/switch UI names the trapping ability, and for an innate trapper the naive read shows
 the holder's *unrelated chosen* ability. Returning the ability from the helper lets the **can't-switch party
 menu** ("… is preventing switching out with its {ability}!", via the `PARTY_ACTION_ABILITY_PREVENTS` emit in
@@ -2232,8 +2235,9 @@ are `canon only so far` (no flavor picks — the effects are berry/item-conditio
   innate overwrites the pop-up (`gBattleScripting.abilityPopupOverwrite = ABILITY_CHEEK_POUCH`) only when the
   chosen ability differs — the real-ability path stays byte-for-byte unchanged (the Speed Boost / Sturdy
   precedent).
-- **Unburden** — doubles Speed once the holder's held item is consumed or lost. Two sites: the flag is
-  armed in `CheckSetUnburden` (`src/battle_util.c`, gaining the innate clause) at every item-loss point, and
+- **Unburden** — doubles Speed once the holder's held item is consumed or lost. Three sites: the flag is
+  armed in `CheckSetUnburden` (`src/battle_util.c`, gaining the innate clause) at every item-loss point,
+  `TryBattleFormChange` keeps it through a form change (Mega Sceptile, Mega Hawlucha), and
   the doubling itself sits in `GetBattlerTotalSpeedStat` (`src/battle_main.c`) beside the chosen read. Since
   the AI's turn-order prediction runs that same speed function keyed off the real battler, the AI threatens
   and respects an innate Unburden's boost for free.

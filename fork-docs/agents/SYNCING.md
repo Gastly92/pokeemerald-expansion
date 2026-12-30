@@ -334,6 +334,23 @@ the work was re-hooking fork features onto code upstream rewrote, not resolving 
   Magic Bounce follow-up, the Z-Move category and the Custap pop-up. Each fork copy was dropped and
   its fork test kept as the guard.
 
+From the Dec 2026 sync to upstream #11313 (64 commits, 6 conflicted files, 10 markers):
+
+- **Upstream swapped an innate-aware helper for its own inline checks.** #11217 replaced
+  `IsAbilityPreventingEscape` in the AI's `CanBattlerConsiderSwitch` with direct Shadow Tag, Arena Trap
+  and Magnet Pull reads. It merged without a conflict, and AI mons stopped respecting innate trappers.
+  It also lost the Ghost-type exemption and
+  inverted the Gen 3 Shadow Tag rule, both upstream bugs (tagged `UPSTREAM:`). **Lesson: when upstream
+  removes a *call* to a function the fork edited, the edit goes with it. Grep the diff's `-` lines for
+  functions with `FORK:` lines.** Tests: `test/fork/ai_switch_trapping.c`.
+- **A new upstream state reset that also hits innates.** #11213 runs `RemoveAbilityFlags` on form
+  change, which clears `unburdenActive` with the old chosen ability. An innate Unburden (Mega Sceptile,
+  Mega Hawlucha) lost its boost on Mega Evolving. `TryBattleFormChange` now puts it back.
+  Test: `test/fork/innate_unburden_mega.c`.
+- **Fork code copied from an upstream function goes stale when upstream simplifies it.** #11175 removed
+  the Speed Swap volatile and `B_MEGA_EVO_SPEED_SWAP`, which `src/fork/damage_preview.c` mirrored from
+  `RecalcBattlerStats`. The compiler caught this one, because the symbols were gone.
+
 The general shape: a clean merge proves nothing about behaviour. Budget for a full
 `make check` plus a `UNUSED_ERROR=1 DEPRECATED_ERROR=1` build on every sync, and read
 the upstream commit behind any test that changed state.

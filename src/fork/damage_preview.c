@@ -240,7 +240,6 @@ bool32 BeginArmedFormPreview(enum BattlerId battler, enum Gimmick gimmick)
 {
     enum Species target = GetArmedFormSpecies(battler, gimmick);
     struct Pokemon *mon = &sArmedFormMon;
-    bool32 keepSpeed;
 
     if (target == SPECIES_NONE)
         return FALSE;
@@ -251,13 +250,9 @@ bool32 BeginArmedFormPreview(enum BattlerId battler, enum Gimmick gimmick)
     sArmedFormSaved = gBattleMons[battler];
     *mon = *GetBattlerMon(battler);
     SetMonData(mon, MON_DATA_SPECIES, &target);
-    keepSpeed = gBattleMons[battler].volatiles.speedSwapped && GetConfig(B_MEGA_EVO_SPEED_SWAP) >= GEN_CHAMPIONS;
-    if (keepSpeed)
-        CalculateMonStatsCont(mon, FALSE);
-    else
-        CalculateMonStats(mon);
+    CalculateMonStats(mon);
     gBattleMons[battler].species = target;
-    CopyMonLevelAndBaseStatsToBattleMon(battler, mon, !keepSpeed);
+    CopyMonLevelAndBaseStatsToBattleMon(battler, mon);
     CopyMonAbilityAndTypesToBattleMon(battler, mon);
     return TRUE;
 }

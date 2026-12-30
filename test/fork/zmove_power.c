@@ -130,3 +130,25 @@ AI_SINGLE_BATTLE_TEST("Z-MOVE FORK: the AI ranks its moves by real Z-Move power"
         TURN { EXPECT_MOVE(opponent, MOVE_FIRE_BLAST, gimmick: GIMMICK_Z_MOVE); }
     }
 }
+
+// Mirror Move converts the copied move itself before CancelerCallSubmove sees it, so the canceler
+// must not record that Z-Move as its own base (it would price every Z-Mirror Move at 100 BP).
+SINGLE_BATTLE_TEST("Z-MOVE FORK: Z-Mirror Move's power follows the copied move", s16 damage)
+{
+    u32 move;
+    PARAMETRIZE { move = MOVE_EMBER; }      //  40 BP -> Inferno Overdrive 100
+    PARAMETRIZE { move = MOVE_FIRE_BLAST; } // 110 BP -> Inferno Overdrive 185
+    GIVEN {
+        ASSUME(GetZMoveBasePower(MOVE_EMBER, MOVE_INFERNO_OVERDRIVE) == 100);
+        ASSUME(GetZMoveBasePower(MOVE_FIRE_BLAST, MOVE_INFERNO_OVERDRIVE) == 185);
+        PLAYER(SPECIES_WOBBUFFET) { MaxHP(900); HP(900); Item(ITEM_FLYINIUM_Z); Moves(MOVE_MIRROR_MOVE); }
+        OPPONENT(SPECIES_CHANSEY) { MaxHP(700); HP(700); Moves(MOVE_EMBER, MOVE_FIRE_BLAST); }
+    } WHEN {
+        TURN { MOVE(opponent, move); MOVE(player, MOVE_MIRROR_MOVE, gimmick: GIMMICK_Z_MOVE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_INFERNO_OVERDRIVE, player);
+        HP_BAR(opponent, captureDamage: &results[i].damage);
+    } FINALLY {
+        EXPECT_MUL_EQ(results[0].damage, Q_4_12(1.85), results[1].damage);
+    }
+}
