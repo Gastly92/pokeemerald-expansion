@@ -49,7 +49,7 @@ bool32 TryFailWithGuardDogPopUp(enum BattlerId battler, const u8 *failScript)
 static enum MoveEffect GetPsychoShiftEffect(u32 status1)
 {
     if (status1 & (STATUS1_POISON | STATUS1_TOXIC_POISON))
-        return MOVE_EFFECT_TOXIC; // BS_TryPsychoShift checks poison as Toxic too
+        return MOVE_EFFECT_TOXIC; // HandleSetEffectPsychoShift checks poison as Toxic too
     if (status1 & STATUS1_BURN)
         return MOVE_EFFECT_BURN;
     if (status1 & STATUS1_PARALYSIS)
@@ -70,7 +70,7 @@ void TryAnnouncePsychoShiftBlocker(void)
     if (effect == MOVE_EFFECT_NONE)
         return;
 
-    // Redo the check BS_TryPsychoShift just failed, so IsNonVolatileStatusBlocked names the
+    // Redo the check HandleSetEffectPsychoShift just failed, so IsNonVolatileStatusBlocked names the
     // blocker. Only an ability counts: an existing status, a type or a terrain stays plain.
     NoteNonVolatileStatusBlocker(gBattlerTarget, ABILITY_NONE);
     if (CanSetNonVolatileStatus(gBattlerAttacker, gBattlerTarget, GetBattlerAbility(gBattlerAttacker),

@@ -13656,7 +13656,7 @@ bool32 TryInnateToxicChain(enum BattlerId battlerDef)
         return FALSE;
 
     gBattleStruct->battlerState[battlerDef].toxicChainActivates = FALSE;
-    if (IsMoveEffectBlockedByTarget(GetBattlerAbility(battlerDef)))
+    if (IsMoveEffectBlockedByTarget(battlerDef, GetBattlerAbility(battlerDef), GetBattlerHoldEffect(battlerDef)))
         return FALSE;
 
     gLastUsedAbility = ABILITY_TOXIC_CHAIN;

@@ -2148,6 +2148,7 @@ static void PlayerHandleChooseAction(enum BattlerId battler)
     for (i = 0; i < 4; i++)
         ActionSelectionDestroyCursorAt(i);
 
+    ShowWeatherIndicator(B_INSTANT_WEATHER_INDICATORS);
     TryRestoreLastUsedBall();
     TryToAddBattleStatusHint();
     ActionSelectionCreateCursorAt(gActionSelectionCursor[battler], 0);
@@ -2245,14 +2246,8 @@ void PlayerHandleChooseMove(enum BattlerId battler)
     {
         struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
 
-        TryHideLastUsedBallAndBattleInfoMenu();
-        // FORK (FEATURE_FREE_GIMMICKS): clear the picker's armed flag BEFORE the initial
-        // move-name display. InitMoveSelectionsVarsAndStrings paints the move names based
-        // on the currently-armed gimmick (e.g. Max move names while Dynamax is selected),
-        // so a stale playerSelect left TRUE from a previous selection would make the menu
-        // open as if a gimmick were still armed. The menu must always default to the base
-        // moves, unarmed; the per-mon last-move cursor is remembered separately.
         gBattleStruct->gimmick.playerSelect = FALSE;
+        TryHideLastUsedBallAndBattleInfoMenu();
         InitMoveSelectionsVarsAndStrings(battler);
         TryToAddMoveInfoWindow();
 

@@ -13,7 +13,7 @@ bool32 TryPrepareAbilityFailurePopUp(enum BattlerId battler, enum Ability abilit
 // the pop-up and then failScript, and returns TRUE.
 bool32 TryFailWithGuardDogPopUp(enum BattlerId battler, const u8 *failScript);
 
-// Psycho Shift (BS_TryPsychoShift), once gBattlescriptCurrInstr is the fail script: puts the
+// Psycho Shift (HandleSetEffectPsychoShift), once gBattlescriptCurrInstr is the fail script: puts the
 // pop-up first when an ability is what stopped the status passing over.
 void TryAnnouncePsychoShiftBlocker(void);
 

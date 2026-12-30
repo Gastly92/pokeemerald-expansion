@@ -3543,6 +3543,7 @@ static void Task_WeatherIndicatorHandler(u8 taskId)
     switch (gTasks[taskId].tState)
     {
     case INDICATOR_STATE_DRAW_SPRITE:
+    {
         enum BattleWeather currBattleWeather = GetBattleWeather(gTasks[taskId].tWeather) - 1;
 
         LoadCompressedSpriteSheet(&sSpriteSheet_WeatherIndicators[currBattleWeather]);
@@ -3551,6 +3552,7 @@ static void Task_WeatherIndicatorHandler(u8 taskId)
 
         gTasks[taskId].tState++;
         break;
+    }
     case INDICATOR_STATE_SLIDE_IN:
         if (gSprites[gTasks[taskId].tSpriteId].y < 8)
             gSprites[gTasks[taskId].tSpriteId].y += 1;
