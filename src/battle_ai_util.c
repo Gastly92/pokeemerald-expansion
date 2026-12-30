@@ -477,7 +477,8 @@ bool32 IsBattlerTrapped(enum BattlerId battlerAtk, enum BattlerId battlerDef)
     // IsInnateActive is costly in this AI-run hot path, so the innate clauses short-circuit for free when off.
     bool32 innatesOn = GetConfig(FEATURE_INNATE_ABILITIES);
     if ((AI_IsAbilityOnSide(battlerAtk, ABILITY_SHADOW_TAG) || (innatesOn && AI_IsInnateOnSide(battlerAtk, ABILITY_SHADOW_TAG))) // FORK: innate-aware
-        && (B_SHADOW_TAG_ESCAPE >= GEN_4 && gAiLogicData->abilities[battlerDef] != ABILITY_SHADOW_TAG && !(innatesOn && IsInnateActive(battlerDef, ABILITY_SHADOW_TAG))))
+        // UPSTREAM: Gen 3 Shadow Tag traps every foe, another holder included; `>= GEN_4 && ...` here trapped none.
+        && (GetConfig(B_SHADOW_TAG_ESCAPE) <= GEN_3 || (gAiLogicData->abilities[battlerDef] != ABILITY_SHADOW_TAG && !(innatesOn && IsInnateActive(battlerDef, ABILITY_SHADOW_TAG)))))
         return TRUE;
     if ((AI_IsAbilityOnSide(battlerAtk, ABILITY_ARENA_TRAP) || (innatesOn && AI_IsInnateOnSide(battlerAtk, ABILITY_ARENA_TRAP))) // FORK: innate-aware
         && AI_IsBattlerGrounded(battlerDef))

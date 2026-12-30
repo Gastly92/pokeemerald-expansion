@@ -1438,7 +1438,8 @@ static bool32 CanBattlerConsiderSwitch(enum BattlerId battler)
     bool32 innatesOn = GetConfig(FEATURE_INNATE_ABILITIES); // FORK: read once, as in IsBattlerTrapped (src/battle_ai_util.c)
 
     if ((AI_IsAbilityOnSide(opposingBattler, ABILITY_SHADOW_TAG) || (innatesOn && AI_IsInnateOnSide(opposingBattler, ABILITY_SHADOW_TAG))) // FORK: innate-aware
-     && (B_SHADOW_TAG_ESCAPE >= GEN_4 && gAiLogicData->abilities[battler] != ABILITY_SHADOW_TAG && !(innatesOn && IsInnateActive(battler, ABILITY_SHADOW_TAG))))
+     // UPSTREAM: Gen 3 Shadow Tag traps every foe, another holder included; `>= GEN_4 && ...` here trapped none.
+     && (GetConfig(B_SHADOW_TAG_ESCAPE) <= GEN_3 || (gAiLogicData->abilities[battler] != ABILITY_SHADOW_TAG && !(innatesOn && IsInnateActive(battler, ABILITY_SHADOW_TAG)))))
         return FALSE;
     if ((AI_IsAbilityOnSide(opposingBattler, ABILITY_ARENA_TRAP) || (innatesOn && AI_IsInnateOnSide(opposingBattler, ABILITY_ARENA_TRAP))) // FORK: innate-aware
      && AI_IsBattlerGrounded(battler))

@@ -339,7 +339,8 @@ From the Dec 2026 sync to upstream #11313 (64 commits, 6 conflicted files, 10 ma
 - **Upstream swapped an innate-aware helper for its own inline checks.** #11217 replaced
   `IsAbilityPreventingEscape` in the AI's `CanBattlerConsiderSwitch` with direct Shadow Tag, Arena Trap
   and Magnet Pull reads. It merged without a conflict, and AI mons stopped respecting innate trappers.
-  It also lost the Ghost-type exemption, an upstream bug (tagged `UPSTREAM:`). **Lesson: when upstream
+  It also lost the Ghost-type exemption and
+  inverted the Gen 3 Shadow Tag rule, both upstream bugs (tagged `UPSTREAM:`). **Lesson: when upstream
   removes a *call* to a function the fork edited, the edit goes with it. Grep the diff's `-` lines for
   functions with `FORK:` lines.** Tests: `test/fork/ai_switch_trapping.c`.
 - **A new upstream state reset that also hits innates.** #11213 runs `RemoveAbilityFlags` on form
