@@ -10,6 +10,8 @@ use the equivalents in your own session.
 
 **For any pull request work, follow [REVIEWING.md](REVIEWING.md):** @REVIEWING.md
 **When authoring a pull request, follow [WORKFLOW.md](WORKFLOW.md):** @WORKFLOW.md
+**For local time and notifications, follow [PREFERENCES.md](PREFERENCES.md):** @PREFERENCES.md
+**For decisions and session handoffs, follow [CONTINUITY.md](CONTINUITY.md):** @CONTINUITY.md
 Detailed references live in `fork-docs/agents/`; see "Reference docs" below for which to read when.
 
 ## Design priorities: flavor and fun over balance
@@ -148,8 +150,9 @@ needs more than two sentences:
 ### Reviewing and authoring pull requests
 
 Follow [REVIEWING.md](REVIEWING.md) for all pull request work and [WORKFLOW.md](WORKFLOW.md)
-when authoring one. Both are identical copies of the masters in `Gastly92/agent-city`. Don't
-edit them here: change the master there first, then copy it into every repo that uses it.
+when authoring one. Those two, [PREFERENCES.md](PREFERENCES.md) and
+[CONTINUITY.md](CONTINUITY.md) are identical copies of the masters in `Gastly92/agent-city`.
+Don't edit them here: change the master there first, then copy it into every repo that uses it.
 
 ### Merging
 
